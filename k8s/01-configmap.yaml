@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lynceus-config
+  namespace: lynceus
+data:
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: "guest"
+  METRICS_URL: "http://build-metrics:8083"
+  DB_DRIVER: "org.h2.Driver"
+  DB_USER: "sa"
+  DB_PASS: ""
+  ADMIN_USERNAME: "admin"
