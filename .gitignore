@@ -1,6 +1,7 @@
 # ── Maven build output ────────────────────────
 backend/srv/target/
 backend/*/target/
+services/*/target/
 **/*.class
 .flattened-pom.xml
 

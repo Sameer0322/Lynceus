@@ -1,34 +1,102 @@
-services:
+version: "3.9"
 
-  backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: lynceus-rabbitmq
     ports:
-      - "8080:8080"
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pipeline-ingestion:
+    image: smriddhijain/pipeline-ingestion:1.0.0
+    build:
+      context: services/pipeline-ingestion
+    container_name: pipeline-ingestion
+    ports:
+      - "8081:8081"
     environment:
       GITHUB_TOKEN: "${GITHUB_TOKEN}"
       GITHUB_TOKEN_SECONDARY: "${GITHUB_TOKEN_SECONDARY:-}"
-      GITHUB_API_URL: "${GITHUB_API_URL:-https://api.github.com}"
-      WORKFLOW_NAME: "${WORKFLOW_NAME:-}"
-      JWT_SECRET: "${JWT_SECRET}"
-      ALLOWED_ORIGIN: "http://localhost:5173"
-      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
-      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
-      SPRING_PROFILES_ACTIVE: render
-    volumes:
-      - pipeline-data:/app/data
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
-  frontend:
-    image: node:20-alpine
-    working_dir: /app
-    command: sh -c "npm install && npm run dev -- --host"
+  team-config:
+    image: smriddhijain/team-config:1.0.0
+    build:
+      context: services/team-config
+    container_name: team-config
     ports:
-      - "5173:5173"
+      - "8082:8082"
     environment:
-      VITE_API_BASE: "http://localhost:8080"
-    volumes:
-      - ./frontend:/app
+      JWT_SECRET: "${JWT_SECRET}"
+      DB_URL: "jdbc:h2:mem:teamconfig;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
+      DB_DRIVER: org.h2.Driver
+      DB_USER: sa
+      DB_PASS: ""
 
-volumes:
-  pipeline-data:
+  build-metrics:
+    image: smriddhijain/build-metrics:1.0.0
+    build:
+      context: services/build-metrics
+    container_name: build-metrics
+    ports:
+      - "8083:8083"
+    environment:
+      JWT_SECRET: "${JWT_SECRET}"
+      DB_URL: "jdbc:h2:mem:buildmetrics;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
+      DB_DRIVER: org.h2.Driver
+      DB_USER: sa
+      DB_PASS: ""
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  auth-service:
+    image: smriddhijain/auth-service:1.0.0
+    build:
+      context: services/auth-service
+    container_name: auth-service
+    ports:
+      - "8084:8084"
+    environment:
+      JWT_SECRET: "${JWT_SECRET}"
+      DB_URL: "jdbc:h2:mem:authservice;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
+      DB_DRIVER: org.h2.Driver
+      DB_USER: sa
+      DB_PASS: ""
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-admin1234}"
+      METRICS_URL: "http://build-metrics:8083"
+    depends_on:
+      - build-metrics
+
+  nginx:
+    image: nginx:alpine
+    container_name: lynceus-gateway
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - pipeline-ingestion
+      - team-config
+      - build-metrics
+      - auth-service
