@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: lynceus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      containers:
+        - name: auth-service
+          image: smriddhijain/auth-service:1.0.0
+          ports:
+            - containerPort: 8084
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: lynceus-secrets
+                  key: JWT_SECRET
+            - name: DB_URL
+              value: "jdbc:h2:mem:authservice;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
+            - name: DB_DRIVER
+              value: org.h2.Driver
+            - name: DB_USER
+              value: sa
+            - name: DB_PASS
+              value: ""
+            - name: ADMIN_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: lynceus-config
+                  key: ADMIN_USERNAME
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lynceus-secrets
+                  key: ADMIN_PASSWORD
+            - name: METRICS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: lynceus-config
+                  key: METRICS_URL
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8084
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8084
+            initialDelaySeconds: 20
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: lynceus
+spec:
+  selector:
+    app: auth-service
+  ports:
+    - port: 8084
+      targetPort: 8084
