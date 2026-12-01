@@ -46,6 +46,6 @@ export function shortRepo(r) { return r.split('/')[1] || r; }
 export function jwtDecode(token) {
   try {
     const p = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return { username: p.sub, role: p.role, exp: p.exp };
+    return { username: p.sub, role: p.role?.toLowerCase(), exp: p.exp };
   } catch { return null; }
 }

@@ -121,34 +121,58 @@ export async function apiGetTeams() {
   const r = await fetch(`${API_BASE}/api/teams`, { headers: _headers(false) });
   if (!r.ok) throw new Error(`Failed to load teams (${r.status})`);
   const data = await r.json();
-  return Array.isArray(data) ? data : (data.value || []);
+  const teams = Array.isArray(data) ? data : (data.value || []);
+  // H2 JDBC returns uppercase column names (ID, NAME); normalise to lowercase
+  return teams.map(t => ({ id: t.id ?? t.ID, name: t.name ?? t.NAME, repos: t.repos || [] }));
 }
 
 export async function apiCreateTeam(name, repos) {
   const r = await fetch(`${API_BASE}/api/teams`, {
     method: 'POST',
     headers: _headers(),
-    body: JSON.stringify({ name, repos }),
+    body: JSON.stringify({ name }),
   });
   if (!r.ok) {
     let msg = 'Failed to create team.';
     try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
     throw new Error(msg);
   }
-  return r.json();
+  const team = await r.json();
+  for (const repo of (repos || [])) {
+    await apiAddRepo(team.id, repo);
+  }
+  return team;
 }
 
 export async function apiUpdateTeam(id, payload) {
   const r = await fetch(`${API_BASE}/api/teams/${id}`, {
     method: 'PUT',
     headers: _headers(),
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ name: payload.name }),
   });
   if (!r.ok) {
     let msg = 'Failed to update team.';
     try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
     throw new Error(msg);
   }
+  if (payload.repos !== undefined) {
+    const current = (await apiGetTeams()).find(t => t.id == id)?.repos || [];
+    const desired = payload.repos;
+    for (const repo of desired.filter(r => !current.includes(r))) await apiAddRepo(id, repo);
+    for (const repo of current.filter(r => !desired.includes(r))) await apiRemoveRepo(id, repo);
+  }
+}
+
+async function apiAddRepo(id, repo) {
+  await fetch(`${API_BASE}/api/teams/${id}/repos`, {
+    method: 'POST', headers: _headers(), body: JSON.stringify({ repo }),
+  });
+}
+
+async function apiRemoveRepo(id, repo) {
+  await fetch(`${API_BASE}/api/teams/${id}/repos`, {
+    method: 'DELETE', headers: _headers(), body: JSON.stringify({ repo }),
+  });
 }
 
 export async function apiDeleteTeam(id) {
