@@ -18,9 +18,9 @@ TAG="1.0.0"
 
 for svc in "${SERVICES[@]}"; do
   echo "==> Building $svc..."
-  (cd "services/$svc" && mvn clean package -DskipTests -q)
+  (cd "backend/$svc" && mvn clean package -DskipTests -q)
   echo "==> Docker build $REGISTRY/$svc:$TAG"
-  docker build -t "$REGISTRY/$svc:$TAG" "services/$svc"
+  docker build -t "$REGISTRY/$svc:$TAG" "backend/$svc"
 done
 
 if $PUSH; then

@@ -19,7 +19,10 @@
 	</properties>
 
 	<modules>
-		<module>srv</module>
+		<module>auth-service</module>
+		<module>build-metrics</module>
+		<module>pipeline-ingestion</module>
+		<module>team-config</module>
 	</modules>
 
 	<dependencyManagement>

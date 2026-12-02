@@ -8,9 +8,12 @@ on:
 
 jobs:
 
-  # ── Backend: compile + test ────────────────────────────────────────────────
+  # ── Backend: compile + test all microservices ─────────────────────────────
   backend:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [auth-service, build-metrics, pipeline-ingestion, team-config]
     steps:
       - uses: actions/checkout@v4
 
@@ -21,14 +24,14 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build and test
-        run: cd backend && mvn --no-transfer-progress -Dmaven.wagon.http.retryHandler.count=3 clean verify
+      - name: Build and test ${{ matrix.service }}
+        run: cd backend/${{ matrix.service }} && mvn --no-transfer-progress -Dmaven.wagon.http.retryHandler.count=3 clean verify
 
-      - name: Upload jar
+      - name: Upload jar (${{ matrix.service }})
         uses: actions/upload-artifact@v4
         with:
-          name: backend-jar
-          path: backend/srv/target/backend-exec.jar
+          name: ${{ matrix.service }}-jar
+          path: backend/${{ matrix.service }}/target/${{ matrix.service }}.jar
           retention-days: 7
 
   # ── Frontend: lint + build ─────────────────────────────────────────────────
@@ -46,6 +49,9 @@ jobs:
 
       - name: Install dependencies
         run: cd frontend && npm ci
+
+      - name: Test
+        run: cd frontend && npm test -- --run
 
       - name: Build
         run: cd frontend && npm run build

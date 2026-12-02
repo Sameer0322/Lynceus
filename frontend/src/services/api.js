@@ -38,7 +38,7 @@ export async function apiChangePassword(oldPassword, newPassword) {
   const r = await fetch(`${API_BASE}/api/auth/change-password`, {
     method: 'POST',
     headers: _headers(),
-    body: JSON.stringify({ oldPassword, newPassword }),
+    body: JSON.stringify({ currentPassword: oldPassword, newPassword }),
   });
   if (!r.ok) {
     let msg = 'Failed to update password.';

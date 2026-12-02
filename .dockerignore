@@ -3,7 +3,12 @@
 .gitignore
 *.md
 frontend/
-app/
-backend/db/
-backend/srv/target/
-backend/srv/src/test/
+Demo/
+backend/auth-service/target/
+backend/auth-service/src/test/
+backend/build-metrics/target/
+backend/build-metrics/src/test/
+backend/pipeline-ingestion/target/
+backend/pipeline-ingestion/src/test/
+backend/team-config/target/
+backend/team-config/src/test/
