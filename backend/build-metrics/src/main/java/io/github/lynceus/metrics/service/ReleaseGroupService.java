@@ -67,7 +67,7 @@ public class ReleaseGroupService {
 
     public void removePipeline(long groupId, long pipelineId, String callerUsername, String callerRole) {
         Map<String, Object> row = jdbc.sql("SELECT ADDEDBY FROM PIPELINE_DB_RELEASEPIPELINES WHERE ID = ? AND GROUPID = ?")
-                .params(pipelineId, groupId).query().optional()
+                .params(pipelineId, groupId).query().optionalRow()
                 .orElseThrow(() -> new IllegalArgumentException("Pipeline not found: " + pipelineId));
         String addedBy = (String) row.get("ADDEDBY");
         if (!"ADMIN".equalsIgnoreCase(callerRole) && !callerUsername.equals(addedBy)) {
