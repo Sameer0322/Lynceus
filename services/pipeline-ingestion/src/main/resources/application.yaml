@@ -11,7 +11,7 @@ server:
   port: 8081
 
 app:
-  github-token: "${GITHUB_TOKEN:<PASTE_YOUR_GITHUB_PAT_HERE>}"
+  github-token: "${GITHUB_TOKEN:}"
   github-token-secondary: "${GITHUB_TOKEN_SECONDARY:}"
   github-api-url: "${GITHUB_API_URL:https://api.github.com}"
   workflow-name: "${WORKFLOW_NAME:}"
