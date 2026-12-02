@@ -45,7 +45,7 @@ jobs:
 
       - name: Build backend
         if: matrix.language == 'java-kotlin'
-        run: cd backend && mvn --no-transfer-progress clean compile
+        run: cd backend && mvn --no-transfer-progress clean compile -pl jwt-common,auth-service,build-metrics,pipeline-ingestion,team-config
 
       - name: Analyze
         uses: github/codeql-action/analyze@v3
