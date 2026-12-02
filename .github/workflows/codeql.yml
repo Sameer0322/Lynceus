@@ -47,7 +47,7 @@ jobs:
         if: matrix.language == 'java-kotlin'
         run: |
           for svc in auth-service build-metrics pipeline-ingestion team-config; do
-            cd backend/$svc && mvn --no-transfer-progress clean compile && cd -
+            (cd backend/$svc && mvn --no-transfer-progress clean compile)
           done
 
       - name: Analyze
