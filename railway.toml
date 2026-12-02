@@ -1,0 +1,44 @@
+# railway.toml — Railway deployment configuration
+#
+# Deploy via Railway CLI:
+#   railway login
+#   railway init
+#   railway up
+#
+# Or connect the GitHub repo in the Railway dashboard — Railway will detect
+# docker-compose.yml and create one service per entry automatically.
+#
+# Required environment variables (set in Railway dashboard per service):
+#
+#   All services:
+#     JWT_SECRET            — shared signing secret (min 32 chars)
+#
+#   pipeline-ingestion:
+#     GITHUB_TOKEN          — GitHub Personal Access Token (required)
+#     GITHUB_TOKEN_SECONDARY — second PAT for rate-limit failover (optional)
+#
+#   auth-service:
+#     ADMIN_USERNAME        — initial admin username (default: admin)
+#     ADMIN_PASSWORD        — initial admin password (required, min 8 chars)
+#     METRICS_URL           — internal URL of build-metrics service
+#
+#   build-metrics / team-config / auth-service:
+#     DB_URL                — JDBC connection string (Railway PostgreSQL or H2 for dev)
+#     DB_DRIVER             — org.postgresql.Driver (prod) or org.h2.Driver (dev)
+#     DB_USER               — database username
+#     DB_PASS               — database password
+#
+#   RabbitMQ (pipeline-ingestion + build-metrics):
+#     RABBITMQ_HOST         — hostname of the RabbitMQ service
+#     RABBITMQ_PORT         — 5672
+#     RABBITMQ_USER         — RabbitMQ username
+#     RABBITMQ_PASS         — RabbitMQ password
+
+[build]
+builder = "dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 30
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3

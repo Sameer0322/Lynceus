@@ -19,7 +19,7 @@ services:
   pipeline-ingestion:
     image: smriddhijain/pipeline-ingestion:1.0.0
     build:
-      context: services/pipeline-ingestion
+      context: backend/pipeline-ingestion
     container_name: pipeline-ingestion
     ports:
       - "8081:8081"
@@ -37,7 +37,7 @@ services:
   team-config:
     image: smriddhijain/team-config:1.0.0
     build:
-      context: services/team-config
+      context: backend/team-config
     container_name: team-config
     ports:
       - "8082:8082"
@@ -51,7 +51,7 @@ services:
   build-metrics:
     image: smriddhijain/build-metrics:1.0.0
     build:
-      context: services/build-metrics
+      context: backend/build-metrics
     container_name: build-metrics
     ports:
       - "8083:8083"
@@ -72,7 +72,7 @@ services:
   auth-service:
     image: smriddhijain/auth-service:1.0.0
     build:
-      context: services/auth-service
+      context: backend/auth-service
     container_name: auth-service
     ports:
       - "8084:8084"

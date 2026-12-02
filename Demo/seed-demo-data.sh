@@ -2,7 +2,7 @@
 # Seed dummy teams, release groups, and pipelines into the running backend.
 set -e
 
-API="http://localhost:8080"
+API="http://localhost:80"
 ADMIN_USER="admin"
 ADMIN_PASS="Admin@123"
 
