@@ -62,7 +62,12 @@ public class ReleaseGroupService {
             .params(groupId, runId, repo, branch, runNumber, message, note, addedBy, maxOrder + 1, iNumber)
             .update(keyHolder);
 
-        long id = keyHolder.getKey().longValue();
+        // H2 returns multiple generated keys (ID, ADDEDAT); look up by column name for portability
+        long id = keyHolder.getKeyList().get(0).entrySet().stream()
+            .filter(e -> e.getKey().equalsIgnoreCase("ID"))
+            .map(e -> ((Number) e.getValue()).longValue())
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("No generated ID returned"));
         return Map.of("id", id, "groupId", groupId, "runId", runId, "repo", repo);
     }
 
