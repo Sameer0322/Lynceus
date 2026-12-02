@@ -34,6 +34,19 @@ jobs:
           path: backend/${{ matrix.service }}/target/${{ matrix.service }}.jar
           retention-days: 7
 
+  # ── Aggregation gate: single "backend" check for branch protection ─────────
+  backend-gate:
+    runs-on: ubuntu-latest
+    needs: backend
+    if: always()
+    steps:
+      - name: All backend services passed
+        run: |
+          if [[ "${{ needs.backend.result }}" != "success" ]]; then
+            echo "One or more backend services failed or were cancelled."
+            exit 1
+          fi
+
   # ── Frontend: lint + build ─────────────────────────────────────────────────
   frontend:
     runs-on: ubuntu-latest
