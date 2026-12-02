@@ -1,6 +1,8 @@
 package io.github.lynceus.teamconfig.service;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,8 +28,11 @@ public class TeamsConfigService {
 
     public Map<String, Object> create(String name) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("name is required");
-        jdbc.sql("INSERT INTO PIPELINE_DB_TEAMS (NAME) VALUES (?)").param(name).update();
-        long id = jdbc.sql("SELECT MAX(ID) FROM PIPELINE_DB_TEAMS").query(Long.class).single();
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbc.sql("INSERT INTO PIPELINE_DB_TEAMS (NAME) VALUES (?)")
+            .param(name)
+            .update(keyHolder);
+        long id = keyHolder.getKey().longValue();
         return Map.of("id", id, "name", name, "repos", List.of());
     }
 
