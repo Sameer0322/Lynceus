@@ -164,15 +164,25 @@ export async function apiUpdateTeam(id, payload) {
 }
 
 async function apiAddRepo(id, repo) {
-  await fetch(`${API_BASE}/api/teams/${id}/repos`, {
+  const r = await fetch(`${API_BASE}/api/teams/${id}/repos`, {
     method: 'POST', headers: _headers(), body: JSON.stringify({ repo }),
   });
+  if (!r.ok) {
+    let msg = 'Failed to add repository.';
+    try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
+    throw new Error(msg);
+  }
 }
 
 async function apiRemoveRepo(id, repo) {
-  await fetch(`${API_BASE}/api/teams/${id}/repos`, {
+  const r = await fetch(`${API_BASE}/api/teams/${id}/repos`, {
     method: 'DELETE', headers: _headers(), body: JSON.stringify({ repo }),
   });
+  if (!r.ok) {
+    let msg = 'Failed to remove repository.';
+    try { const d = await r.json(); msg = d.message || d.error || msg; } catch {}
+    throw new Error(msg);
+  }
 }
 
 export async function apiDeleteTeam(id) {
@@ -192,7 +202,8 @@ export async function apiDeleteTeam(id) {
 export async function apiGetUsers() {
   const r = await fetch(`${API_BASE}/api/auth/users`, { headers: _headers(false) });
   if (!r.ok) throw new Error(`Failed to load users (${r.status})`);
-  return r.json();
+  const data = await r.json();
+  return data.map(u => ({ ...u, role: u.role?.toLowerCase() }));
 }
 
 export async function apiCreateUser(username, password, role = 'viewer') {
