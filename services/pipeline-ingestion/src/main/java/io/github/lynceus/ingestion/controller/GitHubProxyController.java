@@ -3,6 +3,8 @@ package io.github.lynceus.ingestion.controller;
 import io.github.lynceus.ingestion.messaging.RunDiscoveredEvent;
 import io.github.lynceus.ingestion.messaging.RunEventPublisher;
 import io.github.lynceus.ingestion.service.GithubCacheService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -29,6 +31,7 @@ public class GitHubProxyController {
     private final String workflowName;
     private final GithubCacheService cache;
     private final RunEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
 
     public GitHubProxyController(
             @Value("${app.github-token:}") String githubToken,
@@ -36,7 +39,8 @@ public class GitHubProxyController {
             @Value("${app.github-api-url:https://api.github.com}") String githubApiUrl,
             @Value("${app.workflow-name:}") String workflowName,
             GithubCacheService cache,
-            RunEventPublisher eventPublisher) {
+            RunEventPublisher eventPublisher,
+            ObjectMapper objectMapper) {
         this.githubToken = githubToken;
         this.githubTokenSecondary = githubTokenSecondary;
         this.githubApiUrl = githubApiUrl.endsWith("/")
@@ -44,6 +48,7 @@ public class GitHubProxyController {
         this.workflowName = workflowName;
         this.cache = cache;
         this.eventPublisher = eventPublisher;
+        this.objectMapper = objectMapper;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
         factory.setReadTimeout(30_000);
@@ -166,7 +171,8 @@ public class GitHubProxyController {
 
     /** Full pipeline summary — also publishes a RunDiscoveredEvent for build-metrics. */
     @GetMapping("/{org}/{repo}/pipeline-summary")
-    public ResponseEntity<String> pipelineSummary(@PathVariable String org, @PathVariable String repo) {
+    public ResponseEntity<String> pipelineSummary(@PathVariable String org, @PathVariable String repo)
+            throws JsonProcessingException {
         if (githubToken == null || githubToken.isBlank()) {
             return ResponseEntity.status(503)
                     .body("{\"error\":\"GITHUB_TOKEN not configured on this server\"}");
@@ -192,7 +198,8 @@ public class GitHubProxyController {
     }
 
     @SuppressWarnings("unchecked")
-    private ResponseEntity<String> buildPipelineSummary(String token, String org, String repo) {
+    private ResponseEntity<String> buildPipelineSummary(String token, String org, String repo)
+            throws JsonProcessingException {
         String base = githubApiUrl + "/repos/" + org + "/" + repo;
 
         Map<String, Object> repoInfo = callGitHubMap(token, java.net.URI.create(base));
@@ -213,14 +220,15 @@ public class GitHubProxyController {
                     java.net.URI.create(base + "/actions/workflows/" + wfId + "/runs?per_page=100")).getBody();
             if (i > 0) wfsJson.append(",");
             wfsJson.append("{\"id\":").append(wfId)
-                    .append(",\"name\":\"").append(wfName.replace("\"", "\\\"")).append("\",\"runsRaw\":").append(runsBody).append("}");
+                    .append(",\"name\":").append(objectMapper.writeValueAsString(wfName))
+                    .append(",\"runsRaw\":").append(runsBody).append("}");
         }
         wfsJson.append("]");
 
         String branchesBody = callGitHub(token,
                 java.net.URI.create(base + "/branches?per_page=100")).getBody();
 
-        return ResponseEntity.ok("{\"defaultBranch\":\"" + defaultBranch.replace("\"", "\\\"") + "\","
+        return ResponseEntity.ok("{\"defaultBranch\":" + objectMapper.writeValueAsString(defaultBranch) + ","
                 + "\"branches\":" + branchesBody + ","
                 + "\"workflows\":" + wfsJson + "}");
     }
