@@ -18,6 +18,7 @@ function Badge({ cls }) {
 export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
   const { state, dispatch } = useApp();
   const navigate = useNavigate();
+  // selectedTeams holds team IDs (not array indices)
   const [localSelected, setLocalSelected] = useState(new Set(state.selectedTeams));
   const [prevSelected, setPrevSelected] = useState(new Set());
   const [collapsedSections, setCollapsedSections] = useState(new Set());
@@ -33,6 +34,17 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
   useEffect(() => {
     setLocalSelected(new Set(state.selectedTeams));
   }, []);
+
+  // After teams load, clear any stale IDs from localStorage (e.g. old index-based selection)
+  useEffect(() => {
+    if (!state.teamsLoaded || state.selectedTeams.size === 0 || state.teams.length === 0) return;
+    const validIds = new Set(state.teams.map(t => t.id));
+    const anyValid = [...state.selectedTeams].some(id => validIds.has(id));
+    if (!anyValid) {
+      dispatch({ type: 'SET_SELECTED_TEAMS', payload: new Set() });
+      localStorage.removeItem('pd_selectedTeams');
+    }
+  }, [state.teamsLoaded, state.teams]);
 
   const loadRepo = useCallback(async (repo) => {
     dispatch({ type: 'SET_REPO_LOADING', repo, loading: true });
@@ -59,16 +71,18 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
   // Load repos for selected teams
   useEffect(() => {
     if (state.selectedTeams.size === 0) return;
-    const repos = [...state.selectedTeams]
-      .flatMap(i => (state.teams[i]?.repos || []).map(r => typeof r === 'string' ? r : r.repo));
+    const repos = state.teams
+      .filter(t => state.selectedTeams.has(t.id))
+      .flatMap(t => (t.repos || []).map(r => typeof r === 'string' ? r : r.repo));
     repos.forEach(r => { if (!state.repoData[r]?.workflows) loadRepo(r); });
   }, [state.selectedTeams, state.teams]);
 
   // Refresh signal
   useEffect(() => {
     if (!onRefreshSignal) return;
-    const repos = [...state.selectedTeams]
-      .flatMap(i => (state.teams[i]?.repos || []).map(r => typeof r === 'string' ? r : r.repo));
+    const repos = state.teams
+      .filter(t => state.selectedTeams.has(t.id))
+      .flatMap(t => (t.repos || []).map(r => typeof r === 'string' ? r : r.repo));
     repos.forEach(loadRepo);
   }, [onRefreshSignal]);
 
@@ -91,18 +105,18 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
     setPrevSelected(new Set());
   }
 
-  function toggleLocalTeam(idx) {
+  function toggleLocalTeam(id) {
     setLocalSelected(prev => {
       const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
   }
 
-  function toggleSection(idx) {
+  function toggleSection(id) {
     setCollapsedSections(prev => {
       const next = new Set(prev);
-      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
   }
@@ -150,11 +164,11 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
         <div className="team-picker-title">Select your teams</div>
         <div className="team-picker-subtitle">Select one or more teams to view their pipelines.</div>
         <div className="team-picker-grid">
-          {state.teams.map((team, idx) => {
+          {state.teams.map((team) => {
             const repos = (team.repos || []).map(r => typeof r === 'string' ? r : r.repo);
-            const sel = localSelected.has(idx);
+            const sel = localSelected.has(team.id);
             return (
-              <div key={idx} className={`team-picker-card${sel ? ' selected' : ''}`} onClick={() => toggleLocalTeam(idx)}>
+              <div key={team.id} className={`team-picker-card${sel ? ' selected' : ''}`} onClick={() => toggleLocalTeam(team.id)}>
                 {sel && <span className="team-picker-check">✓</span>}
                 <div className="team-picker-name">{team.name}</div>
                 <div className="team-picker-meta">{repos.length} repo{repos.length !== 1 ? 's' : ''}</div>
@@ -175,11 +189,9 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
   }
 
   // ── Repo list ─────────────────────────────────────────────────────────────
-  const visibleTeams = state.teams
-    .map((team, idx) => ({ team, idx }))
-    .filter(({ idx }) => state.selectedTeams.has(idx));
+  const visibleTeams = state.teams.filter(team => state.selectedTeams.has(team.id));
 
-  const teamNames = [...state.selectedTeams].map(i => state.teams[i]?.name).filter(Boolean);
+  const teamNames = visibleTeams.map(t => t.name);
   const teamLabel = teamNames.length <= 3
     ? teamNames.map((n, i) => <React.Fragment key={i}>{i > 0 ? ', ' : ''}<strong>{n}</strong></React.Fragment>)
     : <strong>{teamNames.length} teams</strong>;
@@ -191,9 +203,9 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
         <button className="btn-icon" onClick={switchTeam}>Switch Teams</button>
       </div>
 
-      {visibleTeams.map(({ team, idx }) => {
+      {visibleTeams.map((team) => {
         const repos = (team.repos || []).map(r => typeof r === 'string' ? r : r.repo);
-        const collapsed = collapsedSections.has(idx);
+        const collapsed = collapsedSections.has(team.id);
 
         // Team stats
         let ok = 0, fail = 0, run = 0;
@@ -211,8 +223,8 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
         }
 
         return (
-          <div className="team-section" key={idx}>
-            <div className="team-section-header" onClick={() => toggleSection(idx)}>
+          <div className="team-section" key={team.id}>
+            <div className="team-section-header" onClick={() => toggleSection(team.id)}>
               <span className={`team-chevron${collapsed ? '' : ' open'}`}>▶</span>
               <span className="team-section-title">{team.name}</span>
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{repos.length} repos</span>
