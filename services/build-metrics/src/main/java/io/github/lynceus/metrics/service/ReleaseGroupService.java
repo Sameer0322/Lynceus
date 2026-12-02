@@ -1,6 +1,8 @@
 package io.github.lynceus.metrics.service;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,8 +21,11 @@ public class ReleaseGroupService {
 
     public Map<String, Object> create(String name, String note, String createdBy) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("name is required");
-        jdbc.sql("INSERT INTO PIPELINE_DB_RELEASEGROUPS (NAME, NOTE) VALUES (?, ?)").params(name, note).update();
-        long id = jdbc.sql("SELECT MAX(ID) FROM PIPELINE_DB_RELEASEGROUPS").query(Long.class).single();
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbc.sql("INSERT INTO PIPELINE_DB_RELEASEGROUPS (NAME, NOTE) VALUES (?, ?)")
+            .params(name, note)
+            .update(keyHolder);
+        long id = keyHolder.getKey().longValue();
         return Map.of("id", id, "name", name, "note", note == null ? "" : note);
     }
 
@@ -49,20 +54,21 @@ public class ReleaseGroupService {
         int maxOrder = jdbc.sql("SELECT COALESCE(MAX(DISPLAYORDER),0) FROM PIPELINE_DB_RELEASEPIPELINES WHERE GROUPID = ?")
                 .param(groupId).query(Integer.class).single();
 
+        KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.sql("INSERT INTO PIPELINE_DB_RELEASEPIPELINES " +
                  "(GROUPID, RUNID, REPO, BRANCH, RUNNUMBER, MESSAGE, NOTE, ADDEDBY, ADDEDAT, DISPLAYORDER, INUMBER) " +
                  "VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?,?)")
             .params(groupId, runId, repo, branch, runNumber, message, note, addedBy, maxOrder + 1, iNumber)
-            .update();
+            .update(keyHolder);
 
-        long id = jdbc.sql("SELECT MAX(ID) FROM PIPELINE_DB_RELEASEPIPELINES WHERE GROUPID = ?")
-                .param(groupId).query(Long.class).single();
+        long id = keyHolder.getKey().longValue();
         return Map.of("id", id, "groupId", groupId, "runId", runId, "repo", repo);
     }
 
     public void removePipeline(long groupId, long pipelineId, String callerUsername, String callerRole) {
         Map<String, Object> row = jdbc.sql("SELECT ADDEDBY FROM PIPELINE_DB_RELEASEPIPELINES WHERE ID = ? AND GROUPID = ?")
-                .params(pipelineId, groupId).query().singleRow();
+                .params(pipelineId, groupId).query().optional()
+                .orElseThrow(() -> new IllegalArgumentException("Pipeline not found: " + pipelineId));
         String addedBy = (String) row.get("ADDEDBY");
         if (!"ADMIN".equalsIgnoreCase(callerRole) && !callerUsername.equals(addedBy)) {
             throw new SecurityException("Cannot remove a pipeline added by another user");
