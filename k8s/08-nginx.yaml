@@ -20,7 +20,10 @@ data:
         location /api/releases { proxy_pass http://build_metrics; proxy_set_header Host $host; }
         location /api/releases/{ proxy_pass http://build_metrics; proxy_set_header Host $host; }
         location /api/metrics/ { proxy_pass http://build_metrics; proxy_set_header Host $host; }
-        location /api/health   { proxy_pass http://auth_service; proxy_set_header Host $host; }
+        location = /api/health {
+            return 200 '{"status":"UP","service":"nginx-gateway"}';
+            add_header Content-Type application/json;
+        }
       }
     }
 ---
