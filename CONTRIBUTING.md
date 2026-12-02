@@ -8,36 +8,24 @@ Thank you for considering a contribution!
 - Java 21
 - Maven 3.9+
 - Node.js 18+ (for the React frontend)
-- Docker + Docker Compose (optional — for single-command startup)
+- Docker + Docker Compose (required — four services + RabbitMQ run via Compose)
 
 ### Quick start with Docker Compose
 
 ```bash
 git clone https://github.com/your-fork/Lynceus.git
 cd Lynceus
-export GITHUB_TOKEN=ghp_...
-export JWT_SECRET=a-random-string-at-least-32-characters-long
-export ADMIN_PASSWORD=YourAdminPassword
-docker-compose up --build
-# Backend at http://localhost:8080, frontend at http://localhost:5173
-```
-
-### Manual startup (backend)
-```bash
-# Copy the example config and fill in your values
-cp backend/srv/src/main/resources/application.yaml.example \
-   backend/srv/src/main/resources/application.yaml
-
-# Run the backend (starts on :8080 with H2 in-memory DB)
-cd backend
-mvn spring-boot:run -pl srv
+cp .env.example .env
+# Edit .env — set GITHUB_TOKEN, JWT_SECRET, ADMIN_PASSWORD
+docker compose up --build
+# Gateway at http://localhost:80
 ```
 
 ### Frontend (React)
 ```bash
 cd frontend
 cp .env.example .env.local
-# .env.local already points VITE_API_BASE to http://localhost:8080 — no edits needed for local dev
+# VITE_API_BASE defaults to http://localhost:80 — no edits needed for local dev
 npm install
 npm run dev   # starts at http://localhost:5173
 ```
@@ -46,21 +34,31 @@ npm run dev   # starts at http://localhost:5173
 
 | Path | What it is |
 |---|---|
-| `frontend/` | React + Vite frontend |
-| `backend/` | Java 21 / Spring Boot / Spring JDBC backend |
-| `backend/srv/src/main/java/` | Java controllers, services, security |
-| `backend/srv/src/main/resources/` | Spring config, H2 SQL schema |
-| `backend/srv/src/test/` | JUnit tests |
-| `render.yaml` | Render deployment config (backend) |
-| `frontend/vercel.json` | Vercel deployment config (frontend) |
-| `backend/Dockerfile` | Docker image for Render / docker-compose |
-| `docker-compose.yml` | One-command local startup (backend + frontend) |
+| `frontend/` | React 18 + Vite frontend |
+| `backend/pipeline-ingestion/` | Fetches GitHub Actions runs; publishes to RabbitMQ |
+| `backend/team-config/` | Manages teams and repo memberships; own H2 database |
+| `backend/build-metrics/` | Consumes RabbitMQ events; stores aggregated metrics; own H2 database |
+| `backend/auth-service/` | Login, JWT, user/role management; Resilience4j circuit breaker; own H2 database |
+| `backend/jwt-common/` | Shared JWT utility library (imported by team-config, build-metrics, auth-service) |
+| `nginx/nginx.conf` | NGINX API gateway config — routes by URL prefix to each service |
+| `k8s/` | Kubernetes manifests (namespace, configmap, secret, deployments, services, PVCs) |
+| `docker-compose.yml` | One-command local startup (all services + RabbitMQ + gateway) |
+| `.env.example` | Template for required environment variables |
 
 ## Making changes
 
 - Open a branch from `master`.
 - Keep commits focused — one logical change per commit.
-- Run the backend tests before submitting: `cd backend && mvn test`.
+- Run backend tests before submitting:
+  ```bash
+  cd backend
+  mvn test
+  ```
+- Run frontend tests:
+  ```bash
+  cd frontend
+  npm test
+  ```
 - Open a pull request against `master`. Describe what you changed and why.
 
 ## Reporting issues
