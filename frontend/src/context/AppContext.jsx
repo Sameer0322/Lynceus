@@ -6,6 +6,8 @@ const AppContext = createContext(null);
 const initialState = {
   auth: null,
   teams: [],
+  teamsLoaded: false,
+  teamsError: null,
   selectedTeams: new Set(),
   repoData: {},
   releaseGroups: [],
@@ -26,7 +28,9 @@ function reducer(state, action) {
       sessionStorage.removeItem('pd_username');
       return { ...state, auth: null };
     case 'SET_TEAMS':
-      return { ...state, teams: action.payload };
+      return { ...state, teams: action.payload, teamsLoaded: true, teamsError: null };
+    case 'SET_TEAMS_ERROR':
+      return { ...state, teamsLoaded: true, teamsError: action.payload };
     case 'SET_SELECTED_TEAMS':
       return { ...state, selectedTeams: action.payload };
     case 'SET_REPO_LOADING': {
