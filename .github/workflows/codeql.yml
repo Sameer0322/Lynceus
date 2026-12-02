@@ -45,10 +45,7 @@ jobs:
 
       - name: Build backend
         if: matrix.language == 'java-kotlin'
-        run: |
-          for svc in auth-service build-metrics pipeline-ingestion team-config; do
-            (cd backend/$svc && mvn --no-transfer-progress clean compile)
-          done
+        run: cd backend && mvn --no-transfer-progress clean compile
 
       - name: Analyze
         uses: github/codeql-action/analyze@v3

@@ -19,6 +19,7 @@
 	</properties>
 
 	<modules>
+		<module>jwt-common</module>
 		<module>auth-service</module>
 		<module>build-metrics</module>
 		<module>pipeline-ingestion</module>

@@ -25,7 +25,7 @@ jobs:
           cache: maven
 
       - name: Build and test ${{ matrix.service }}
-        run: cd backend/${{ matrix.service }} && mvn --no-transfer-progress -Dmaven.wagon.http.retryHandler.count=3 clean verify
+        run: cd backend && mvn --no-transfer-progress -Dmaven.wagon.http.retryHandler.count=3 clean verify -pl ${{ matrix.service }} --also-make
 
       - name: Upload jar (${{ matrix.service }})
         uses: actions/upload-artifact@v4

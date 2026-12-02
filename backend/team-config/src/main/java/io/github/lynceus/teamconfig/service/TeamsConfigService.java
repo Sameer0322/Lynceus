@@ -49,6 +49,8 @@ public class TeamsConfigService {
 
     public void addRepo(long teamId, String repo) {
         if (repo == null || repo.isBlank()) throw new IllegalArgumentException("repo is required");
+        if (!repo.matches("^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$"))
+            throw new IllegalArgumentException("repo must be in owner/repo format (e.g. octocat/hello-world)");
         boolean exists = jdbc.sql("SELECT COUNT(*) FROM PIPELINE_DB_TEAMS WHERE ID = ?")
                 .param(teamId).query(Integer.class).single() > 0;
         if (!exists) throw new IllegalArgumentException("Team not found: " + teamId);

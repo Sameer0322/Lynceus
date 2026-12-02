@@ -2,7 +2,7 @@ package io.github.lynceus.auth.controller;
 
 import io.github.lynceus.auth.client.MetricsClient;
 import io.github.lynceus.auth.client.MetricsSummary;
-import io.github.lynceus.auth.security.JwtUtil;
+import io.github.lynceus.security.JwtUtil;
 import io.github.lynceus.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;

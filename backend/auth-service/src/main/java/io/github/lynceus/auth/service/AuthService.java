@@ -1,7 +1,7 @@
 package io.github.lynceus.auth.service;
 
-import io.github.lynceus.auth.security.JwtUtil;
 import io.github.lynceus.auth.security.LoginRateLimiter;
+import io.github.lynceus.security.JwtUtil;
 import org.springframework.jdbc.core.ColumnMapRowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;

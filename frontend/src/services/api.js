@@ -158,8 +158,10 @@ export async function apiUpdateTeam(id, payload) {
   if (payload.repos !== undefined) {
     const current = (await apiGetTeams()).find(t => t.id == id)?.repos || [];
     const desired = payload.repos;
-    for (const repo of desired.filter(r => !current.includes(r))) await apiAddRepo(id, repo);
-    for (const repo of current.filter(r => !desired.includes(r))) await apiRemoveRepo(id, repo);
+    await Promise.all([
+      ...desired.filter(r => !current.includes(r)).map(r => apiAddRepo(id, r)),
+      ...current.filter(r => !desired.includes(r)).map(r => apiRemoveRepo(id, r)),
+    ]);
   }
 }
 
