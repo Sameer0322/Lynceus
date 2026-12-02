@@ -26,7 +26,7 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
   useEffect(() => {
     apiGetTeams()
       .then(teams => dispatch({ type: 'SET_TEAMS', payload: teams }))
-      .catch(() => dispatch({ type: 'SET_TEAMS', payload: [] }));
+      .catch(err => dispatch({ type: 'SET_TEAMS_ERROR', payload: err.message || 'Failed to load teams.' }));
   }, []);
 
   // Sync localSelected when state.selectedTeams changes (e.g. on mount)
@@ -126,6 +126,14 @@ export default function PipelinesPage({ onRefreshSignal, onSelectWorkflow }) {
         <div className="state-box">
           <Spin size="lg" />
           <span className="t1">Loading teams…</span>
+        </div>
+      );
+    }
+    if (state.teamsError) {
+      return (
+        <div className="state-box">
+          <span className="t1">Could not load teams.</span>
+          <span className="t2">{state.teamsError}</span>
         </div>
       );
     }
