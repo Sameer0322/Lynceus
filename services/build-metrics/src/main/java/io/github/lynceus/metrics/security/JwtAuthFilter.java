@@ -30,6 +30,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (jwtUtil.isValid(token)) {
                 Claims claims = jwtUtil.parse(token);
                 String role = claims.get("role", String.class);
+                if (role == null) {
+                    res.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Missing role claim");
+                    return;
+                }
                 var auth = new UsernamePasswordAuthenticationToken(
                         claims.getSubject(), null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())));
