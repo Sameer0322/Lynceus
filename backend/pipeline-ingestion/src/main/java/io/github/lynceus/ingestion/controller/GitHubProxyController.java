@@ -178,15 +178,15 @@ public class GitHubProxyController {
                     .body("{\"error\":\"GITHUB_TOKEN not configured on this server\"}");
         }
         try {
-            ResponseEntity<String> result = buildPipelineSummary(githubToken, org, repo);
-            publishIngestionEvent(org + "/" + repo, result);
-            return result;
+            SummaryResult summary = buildPipelineSummary(githubToken, org, repo);
+            publishIngestionEvent(org + "/" + repo, summary.response(), summary.workflowCount());
+            return summary.response();
         } catch (HttpStatusCodeException e) {
             if (isRateLimitError(e) && githubTokenSecondary != null && !githubTokenSecondary.isBlank()) {
                 try {
-                    ResponseEntity<String> result = buildPipelineSummary(githubTokenSecondary, org, repo);
-                    publishIngestionEvent(org + "/" + repo, result);
-                    return result;
+                    SummaryResult summary = buildPipelineSummary(githubTokenSecondary, org, repo);
+                    publishIngestionEvent(org + "/" + repo, summary.response(), summary.workflowCount());
+                    return summary.response();
                 } catch (HttpStatusCodeException e2) {
                     return ResponseEntity.status(e2.getStatusCode()).body(e2.getResponseBodyAsString());
                 }
@@ -197,8 +197,10 @@ public class GitHubProxyController {
         }
     }
 
+    private record SummaryResult(ResponseEntity<String> response, int workflowCount) {}
+
     @SuppressWarnings("unchecked")
-    private ResponseEntity<String> buildPipelineSummary(String token, String org, String repo)
+    private SummaryResult buildPipelineSummary(String token, String org, String repo)
             throws JsonProcessingException {
         String base = githubApiUrl + "/repos/" + org + "/" + repo;
 
@@ -228,9 +230,11 @@ public class GitHubProxyController {
         String branchesBody = callGitHub(token,
                 java.net.URI.create(base + "/branches?per_page=100")).getBody();
 
-        return ResponseEntity.ok("{\"defaultBranch\":" + objectMapper.writeValueAsString(defaultBranch) + ","
+        ResponseEntity<String> response = ResponseEntity.ok(
+                "{\"defaultBranch\":" + objectMapper.writeValueAsString(defaultBranch) + ","
                 + "\"branches\":" + branchesBody + ","
                 + "\"workflows\":" + wfsJson + "}");
+        return new SummaryResult(response, filteredWfs.size());
     }
 
     private Map<String, Object> callGitHubMap(String token, java.net.URI uri) {
@@ -244,21 +248,12 @@ public class GitHubProxyController {
         return resp.getBody() != null ? resp.getBody() : Map.of();
     }
 
-    private void publishIngestionEvent(String fullRepo, ResponseEntity<String> result) {
+    private void publishIngestionEvent(String fullRepo, ResponseEntity<String> result, int workflowCount) {
         if (!result.getStatusCode().is2xxSuccessful()) return;
         try {
-            String body = result.getBody() != null ? result.getBody() : "";
-            int count = countOccurrences(body, "\"runsRaw\":");
-            eventPublisher.publish(new RunDiscoveredEvent(fullRepo, Instant.now().toString(), count));
+            eventPublisher.publish(new RunDiscoveredEvent(fullRepo, Instant.now().toString(), workflowCount));
         } catch (Exception ignored) {
             // Publishing is best-effort — never fail the HTTP response
         }
-    }
-
-    private int countOccurrences(String text, String sub) {
-        int count = 0;
-        int idx = 0;
-        while ((idx = text.indexOf(sub, idx)) != -1) { count++; idx += sub.length(); }
-        return count;
     }
 }
