@@ -2,6 +2,7 @@ package io.github.lynceus.auth.service;
 
 import io.github.lynceus.auth.security.JwtUtil;
 import io.github.lynceus.auth.security.LoginRateLimiter;
+import org.springframework.jdbc.core.ColumnMapRowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class AuthService {
         if (rateLimiter.isBlocked(ip)) throw new SecurityException("Too many failed attempts. Try again later.");
         Optional<Map<String, Object>> userOpt = jdbc.sql(
             "SELECT USERNAME, ROLE, PASSWORDHASH FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().optionalRow();
+            .param(username).query(new ColumnMapRowMapper()).optional();
         if (userOpt.isEmpty() || !bcrypt.matches(password, (String) userOpt.get().get("PASSWORDHASH"))) {
             rateLimiter.recordFailure(ip);
             throw new IllegalArgumentException("Invalid credentials");
@@ -46,7 +47,7 @@ public class AuthService {
     public Map<String, String> refresh(String username) {
         Map<String, Object> user = jdbc.sql(
             "SELECT ROLE FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().optionalRow()
+            .param(username).query(new ColumnMapRowMapper()).optional()
             .orElseThrow(() -> new SecurityException("User not found"));
         String role = (String) user.get("ROLE");
         return Map.of("token", jwtUtil.generate(username, role));
@@ -54,7 +55,7 @@ public class AuthService {
 
     public Map<String, Object> me(String username) {
         return jdbc.sql("SELECT USERNAME, ROLE, CREATEDAT, LASTLOGIN FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().optionalRow()
+            .param(username).query(new ColumnMapRowMapper()).optional()
             .orElseThrow(() -> new SecurityException("User not found"));
     }
 
@@ -87,7 +88,7 @@ public class AuthService {
 
     public void changePassword(String username, String oldPassword, String newPassword) {
         Map<String, Object> user = jdbc.sql("SELECT PASSWORDHASH FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().optionalRow()
+            .param(username).query(new ColumnMapRowMapper()).optional()
             .orElseThrow(() -> new SecurityException("User not found"));
         if (!bcrypt.matches(oldPassword, (String) user.get("PASSWORDHASH"))) {
             throw new IllegalArgumentException("Current password is incorrect");

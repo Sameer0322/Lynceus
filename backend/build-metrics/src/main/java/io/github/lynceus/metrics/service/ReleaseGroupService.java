@@ -1,5 +1,6 @@
 package io.github.lynceus.metrics.service;
 
+import org.springframework.jdbc.core.ColumnMapRowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -67,7 +68,7 @@ public class ReleaseGroupService {
 
     public void removePipeline(long groupId, long pipelineId, String callerUsername, String callerRole) {
         Map<String, Object> row = jdbc.sql("SELECT ADDEDBY FROM PIPELINE_DB_RELEASEPIPELINES WHERE ID = ? AND GROUPID = ?")
-                .params(pipelineId, groupId).query().optionalRow()
+                .params(pipelineId, groupId).query(new ColumnMapRowMapper()).optional()
                 .orElseThrow(() -> new IllegalArgumentException("Pipeline not found: " + pipelineId));
         String addedBy = (String) row.get("ADDEDBY");
         if (!"ADMIN".equalsIgnoreCase(callerRole) && !callerUsername.equals(addedBy)) {
