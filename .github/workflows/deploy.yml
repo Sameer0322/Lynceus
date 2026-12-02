@@ -22,7 +22,7 @@ jobs:
           cache: maven
 
       - name: Build and test
-        run: cd backend && mvn --no-transfer-progress clean verify || mvn --no-transfer-progress clean verify
+        run: cd backend && mvn --no-transfer-progress -Dmaven.wagon.http.retryHandler.count=3 clean verify
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
