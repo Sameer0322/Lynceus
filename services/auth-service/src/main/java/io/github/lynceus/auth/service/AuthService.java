@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class AuthService {
@@ -26,14 +27,14 @@ public class AuthService {
 
     public Map<String, String> login(String username, String password, String ip) {
         if (rateLimiter.isBlocked(ip)) throw new SecurityException("Too many failed attempts. Try again later.");
-        Map<String, Object> user = jdbc.sql(
+        Optional<Map<String, Object>> userOpt = jdbc.sql(
             "SELECT USERNAME, ROLE, PASSWORDHASH FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().singleRow();
-        String hash = (String) user.get("PASSWORDHASH");
-        if (!bcrypt.matches(password, hash)) {
+            .param(username).query().optional();
+        if (userOpt.isEmpty() || !bcrypt.matches(password, (String) userOpt.get().get("PASSWORDHASH"))) {
             rateLimiter.recordFailure(ip);
             throw new IllegalArgumentException("Invalid credentials");
         }
+        Map<String, Object> user = userOpt.get();
         rateLimiter.recordSuccess(ip);
         jdbc.sql("UPDATE PIPELINE_DB_APPUSERS SET LASTLOGIN = ? WHERE USERNAME = ?")
             .params(Instant.now().toString(), username).update();
@@ -45,14 +46,16 @@ public class AuthService {
     public Map<String, String> refresh(String username) {
         Map<String, Object> user = jdbc.sql(
             "SELECT ROLE FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().singleRow();
+            .param(username).query().optional()
+            .orElseThrow(() -> new SecurityException("User not found"));
         String role = (String) user.get("ROLE");
         return Map.of("token", jwtUtil.generate(username, role));
     }
 
     public Map<String, Object> me(String username) {
         return jdbc.sql("SELECT USERNAME, ROLE, CREATEDAT, LASTLOGIN FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().singleRow();
+            .param(username).query().optional()
+            .orElseThrow(() -> new SecurityException("User not found"));
     }
 
     public List<Map<String, Object>> listUsers() {
@@ -84,7 +87,8 @@ public class AuthService {
 
     public void changePassword(String username, String oldPassword, String newPassword) {
         Map<String, Object> user = jdbc.sql("SELECT PASSWORDHASH FROM PIPELINE_DB_APPUSERS WHERE USERNAME = ?")
-            .param(username).query().singleRow();
+            .param(username).query().optional()
+            .orElseThrow(() -> new SecurityException("User not found"));
         if (!bcrypt.matches(oldPassword, (String) user.get("PASSWORDHASH"))) {
             throw new IllegalArgumentException("Current password is incorrect");
         }
@@ -95,6 +99,7 @@ public class AuthService {
     }
 
     public void changeRole(String username, String newRole) {
+        if (newRole == null || newRole.isBlank()) throw new IllegalArgumentException("role is required");
         jdbc.sql("UPDATE PIPELINE_DB_APPUSERS SET ROLE = ? WHERE USERNAME = ?")
             .params(newRole.toUpperCase(), username).update();
         auditLog(username, "ROLE_CHANGE:" + newRole.toUpperCase());
