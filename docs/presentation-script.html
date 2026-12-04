@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lynceus — Faculty Presentation Script</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #6c8ef7;
+    --accent2: #56d4a0;
+    --accent3: #f7c46c;
+    --accent4: #f76c8e;
+    --text: #e2e8f0;
+    --muted: #8892b0;
+    --code-bg: #131720;
+    --step-w: 36px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    padding: 0 0 80px;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 36px 40px 28px;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .header-icon {
+    font-size: 48px;
+    line-height: 1;
+  }
+  header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  header h1 span {
+    color: var(--accent);
+  }
+  header p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* ── TOC ── */
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 20px 40px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .toc a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12.5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    transition: all .15s;
+  }
+  .toc a:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ── Content wrapper ── */
+  .content { max-width: 960px; margin: 0 auto; padding: 32px 40px; }
+
+  /* ── Section ── */
+  .section {
+    margin-bottom: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 24px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header:hover { background: #272b40; }
+  .step-badge {
+    min-width: var(--step-w);
+    height: var(--step-w);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .s0 { background: #1e2a3a; color: #6c8ef7; }
+  .s1 { background: #1a2e28; color: #56d4a0; }
+  .s2 { background: #2e1e2a; color: #f76c8e; }
+  .s3 { background: #2a2a1e; color: #f7c46c; }
+  .s4 { background: #1e2435; color: #8ab4f8; }
+  .s5 { background: #261e2e; color: #c084fc; }
+  .s6 { background: #1e2b2e; color: #67e8f9; }
+  .s7 { background: #2e251e; color: #fb923c; }
+  .s8 { background: #1f2e1f; color: #4ade80; }
+  .s9 { background: #2e1e1e; color: #f87171; }
+  .s10 { background: #1e1e2e; color: #a78bfa; }
+  .sref { background: #1a2030; color: #94a3b8; }
+  .section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .section-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .chevron {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform .2s;
+  }
+  .section.open .chevron { transform: rotate(180deg); }
+  .section-body {
+    display: none;
+    padding: 20px 24px;
+  }
+  .section.open .section-body { display: block; }
+
+  /* ── Sub-sections ── */
+  .sub {
+    margin-bottom: 20px;
+  }
+  .sub:last-child { margin-bottom: 0; }
+  .sub-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sub-title::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ── Callout ── */
+  .callout {
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    font-size: 13px;
+    display: flex;
+    gap: 10px;
+  }
+  .callout.info { background: #1a2540; border-left: 3px solid var(--accent); }
+  .callout.tip  { background: #1a2e28; border-left: 3px solid var(--accent2); }
+  .callout.warn { background: #2e2a1a; border-left: 3px solid var(--accent3); }
+  .callout.say  { background: #261e2e; border-left: 3px solid #c084fc; }
+  .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .callout p { color: var(--text); line-height: 1.55; }
+  .callout strong { color: inherit; }
+
+  /* ── Code blocks ── */
+  .code-block {
+    position: relative;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 10px 0;
+    overflow: hidden;
+  }
+  .code-label {
+    font-size: 11px;
+    color: var(--muted);
+    background: #1a1e2e;
+    border-bottom: 1px solid var(--border);
+    padding: 5px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .copy-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--accent2); border-color: var(--accent2); }
+  pre {
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cdd6f4;
+  }
+  pre .comment { color: #6272a4; }
+  pre .cmd { color: #8be9fd; }
+  pre .str { color: #f1fa8c; }
+  pre .key { color: #bd93f9; }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; margin: 10px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .port { color: var(--accent2); font-family: monospace; font-size: 12px; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .tag-admin { background: #2e1e2a; color: #f76c8e; }
+  .tag-viewer { background: #1a2e28; color: #56d4a0; }
+  .tag-mq { background: #2e251e; color: #fb923c; }
+  .tag-k8s { background: #1e1e2e; color: #a78bfa; }
+
+  p { margin: 8px 0; color: var(--text); font-size: 14px; }
+  ul, ol { margin: 8px 0 8px 20px; font-size: 14px; }
+  li { margin: 4px 0; }
+  code {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: monospace;
+    font-size: 12.5px;
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">🎓</div>
+  <div>
+    <h1>Lynceus — <span>Faculty Presentation Script</span></h1>
+    <p>BITS Pilani · Scalable Services Assignment 2 · Copy-paste ready commands with explanations</p>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#s0">0 · Prerequisites</a>
+  <a href="#s1">1 · Project Structure</a>
+  <a href="#s2">2 · Docker Up/Down</a>
+  <a href="#s3">3 · Docker Desktop</a>
+  <a href="#s4">4 · Frontend</a>
+  <a href="#s5">5 · Admin Panel</a>
+  <a href="#s6">6 · Viewer Login</a>
+  <a href="#s7">7 · Release Groups</a>
+  <a href="#s8">8 · RabbitMQ Demo</a>
+  <a href="#s9">9 · Circuit Breaker</a>
+  <a href="#s10">10 · Kubernetes</a>
+  <a href="#sref">Quick Reference</a>
+</nav>
+
+<div class="content">
+
+<!-- ── STEP 0 ── -->
+<div class="section open" id="s0">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s0">0</div>
+    <div>
+      <div class="section-title">Prerequisites — Verify <code>.env</code> file</div>
+      <div class="section-subtitle">Do this before anything else</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <p>Three microservices validate <strong>JWT_SECRET</strong> on startup — it must be <strong>≥ 32 characters</strong> or the container exits immediately with <code>IllegalStateException</code>.</p>
+    </div>
+    <div class="sub">
+      <div class="sub-title">Check the .env file</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>cat .env</pre>
+      </div>
+      <p>It must contain at least these three keys:</p>
+      <div class="code-block">
+        <div class="code-label">.env <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>JWT_SECRET=lynceus-super-secret-key-for-jwt-32chars
+GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
+ADMIN_PASSWORD=admin1234</pre>
+      </div>
+    </div>
+    <div class="sub">
+      <div class="sub-title">If .env is missing</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>cp .env.example .env
+<span class="comment"># Then open .env and fill in real GITHUB_TOKEN and ADMIN_PASSWORD</span></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 1 ── -->
+<div class="section open" id="s1">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s1">1</div>
+    <div>
+      <div class="section-title">Project Structure Walkthrough</div>
+      <div class="section-subtitle">ls, Dockerfiles, docker-compose, k8s manifests, service responsibilities</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">1.1 — Top-level layout</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>ls -la</pre>
+      </div>
+      <p>Point out: <code>backend/</code>, <code>frontend/</code>, <code>k8s/</code>, <code>nginx/</code>, <code>docker-compose.yml</code>, <code>.env.example</code></p>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>ls backend/</pre>
+      </div>
+      <p>Output: <code>auth-service/  build-metrics/  pipeline-ingestion/  team-config/</code></p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Service Responsibilities</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Service</th><th>Port</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td><strong>pipeline-ingestion</strong></td><td class="port">:8081</td><td>Proxies GitHub Actions API; publishes <code>RunDiscoveredEvent</code> to RabbitMQ</td></tr>
+            <tr><td><strong>team-config</strong></td><td class="port">:8082</td><td>CRUD for teams and their monitored repositories</td></tr>
+            <tr><td><strong>build-metrics</strong></td><td class="port">:8083</td><td>Receives RabbitMQ events; stores ingestion logs; manages release groups</td></tr>
+            <tr><td><strong>auth-service</strong></td><td class="port">:8084</td><td>JWT login/register; calls build-metrics with <strong>circuit breaker</strong></td></tr>
+            <tr><td><strong>nginx</strong></td><td class="port">:80</td><td>API gateway — routes by URL prefix to the right backend</td></tr>
+            <tr><td><strong>rabbitmq</strong></td><td class="port">:15672</td><td>Message broker — decouples ingestion from metrics</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"We have four independent Spring Boot microservices. Each owns its own database, codebase, and Docker image — that's the database-per-service pattern required by the assignment."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">1.2 — Look at a Dockerfile</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>cat backend/pipeline-ingestion/Dockerfile</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"We use <code>eclipse-temurin:21-jre-alpine</code> — a lightweight Alpine Linux image with only the JRE, not the full JDK. This minimises the image size and attack surface. All four services follow the same pattern."</em></p>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — confirm all 4 Dockerfiles exist <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>ls backend/*/Dockerfile</pre>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">1.3 — Docker Compose overview</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>cat docker-compose.yml</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Notice <code>depends_on</code> with <code>condition: service_healthy</code> — nginx only starts after all four Spring Boot containers pass their health checks. That's ordered startup via health probes."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">1.4 — Kubernetes manifests</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>ls k8s/</pre>
+      </div>
+      <p>Output: <code>00-namespace.yaml  01-configmap.yaml  02-secrets.yaml  03-rabbitmq.yaml  04-pipeline-ingestion.yaml  05-team-config.yaml  06-build-metrics.yaml  07-auth-service.yaml  08-nginx.yaml</code></p>
+      <div class="code-block">
+        <div class="code-label">bash — show replicas, resources, probes <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>cat k8s/04-pipeline-ingestion.yaml</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Each service runs with <code>replicas: 2</code>, CPU/memory resource limits, and both liveness and readiness probes — these are production-grade Kubernetes requirements from the assignment."</em></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 2 ── -->
+<div class="section open" id="s2">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s2">2</div>
+    <div>
+      <div class="section-title">Docker: Containers Down → Build → Up</div>
+      <div class="section-subtitle">Build from source, watch health-based startup order</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">2.1 — Confirm nothing is running</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker compose ps
+docker ps --format "table {{.Names}}\t{{.Status}}"</pre>
+      </div>
+      <p>Expected: empty table or all <code>Exited</code>.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">2.2 — Build all images and start</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker compose up --build -d</pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>Why <code>--build</code>:</strong> Forces Docker to compile the Maven JARs and rebuild the images from source, rather than using any cached layer. <code>-d</code> runs in detached (background) mode. Takes ~3–5 minutes the first time.</p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">2.3 — Watch health status</div>
+      <div class="code-block">
+        <div class="code-label">bash — run in a separate terminal <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>watch -n 2 'docker compose ps --format "table {{.Service}}\t{{.Status}}"'</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Notice the startup order. RabbitMQ starts first. pipeline-ingestion and build-metrics wait for RabbitMQ to be healthy. auth-service waits for build-metrics. nginx starts last — only after all four Spring Boot services pass their health probes."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">2.4 — Confirm all 6 are up</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"</pre>
+      </div>
+      <p>Expected: <code>lynceus-rabbitmq</code>, <code>pipeline-ingestion</code>, <code>team-config</code>, <code>build-metrics</code>, <code>auth-service</code>, <code>lynceus-gateway</code> — all <code>Up ... (healthy)</code>.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">2.5 — Verify health endpoints</div>
+      <div class="code-block">
+        <div class="code-label">bash — check all 4 services <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>for port in 8081 8082 8083 8084; do
+  echo -n "Port $port: "
+  curl -s http://localhost:$port/api/health
+  echo
+done</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — via gateway <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s http://localhost:80/api/health</pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 3 ── -->
+<div class="section" id="s3">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s3">3</div>
+    <div>
+      <div class="section-title">Docker Desktop Walkthrough</div>
+      <div class="section-subtitle">Containers, Images, Volumes</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">Containers tab</div>
+      <ul>
+        <li>6 containers listed — all show green "Running"</li>
+        <li>Click any container → <strong>Logs</strong> tab shows Spring Boot startup</li>
+      </ul>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Images tab</div>
+      <ul>
+        <li><code>lynceus/pipeline-ingestion:1.0.0</code></li>
+        <li><code>lynceus/team-config:1.0.0</code></li>
+        <li><code>lynceus/build-metrics:1.0.0</code></li>
+        <li><code>lynceus/auth-service:1.0.0</code></li>
+        <li><code>rabbitmq:3.13-management-alpine</code></li>
+        <li><code>nginx:alpine</code></li>
+      </ul>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"We publish images to Docker Hub under the <code>lynceus/</code> org. The <code>:1.0.0</code> tag is our first production release."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Volumes tab</div>
+      <ul>
+        <li><code>lynceus_team-config-db</code> — persists team data</li>
+        <li><code>lynceus_build-metrics-db</code> — persists pipeline metrics</li>
+        <li><code>lynceus_auth-service-db</code> — persists user accounts</li>
+      </ul>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Named volumes mean that if we restart containers, the team data, pipeline metrics, and user accounts survive. We don't lose data on <code>docker compose restart</code>."</em></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 4 ── -->
+<div class="section" id="s4">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s4">4</div>
+    <div>
+      <div class="section-title">Start the Frontend</div>
+      <div class="section-subtitle">React 18 + Vite — talks through NGINX gateway on :80</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+    <div class="code-block">
+      <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+      <pre>cd frontend
+npm install        <span class="comment"># only needed once</span>
+npm run dev</pre>
+    </div>
+    <p>Terminal prints: <code>Local: http://localhost:5173/</code></p>
+    <p>Open browser: <strong>http://localhost:5173</strong></p>
+    <div class="callout say">
+      <div class="callout-icon">💬</div>
+      <p><em>"The frontend is a React 18 + Vite app. It talks to the microservices through the NGINX gateway at port 80 — it never calls individual service ports directly. That's the API gateway pattern."</em></p>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 5 ── -->
+<div class="section" id="s5">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s5">5</div>
+    <div>
+      <div class="section-title">Admin Panel Demo</div>
+      <div class="section-subtitle">Login → Create Team → Add Repo → Create Viewer User</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">5.1 — Login as Admin <span class="tag tag-admin">ADMIN</span></div>
+      <p>On the browser login screen:</p>
+      <ul>
+        <li>Username: <code>admin</code></li>
+        <li>Password: value of <code>ADMIN_PASSWORD</code> in <code>.env</code> (default: <code>admin1234</code>)</li>
+      </ul>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>What happens internally:</strong> POST to <code>/api/auth/login</code> → NGINX routes to auth-service → validates credentials → returns JWT → frontend stores token and redirects to dashboard.</p>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — verify via curl <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -X POST http://localhost:80/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin1234"}' | python3 -m json.tool</pre>
+      </div>
+      <p>Returns: <code>{"token":"eyJ...","role":"ADMIN"}</code></p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">5.2 — Create a Team</div>
+      <p>Admin panel → Teams → "New Team":</p>
+      <ul>
+        <li>Team name: <code>Backend Team</code></li>
+        <li>Click Create</li>
+      </ul>
+      <p>Then add a repository to the team: "Add Repo" → enter <code>Sameer0322/Lynceus</code></p>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>Internally:</strong> POST <code>/api/teams</code> → NGINX → team-config → stores in H2 volume. Then POST <code>/api/teams/{id}/repos</code>.</p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">5.3 — Create a Viewer User</div>
+      <p>Admin panel → Users → "New User":</p>
+      <ul>
+        <li>Username: <code>viewer1</code></li>
+        <li>Password: <code>viewer123</code></li>
+        <li>Role: <code>VIEWER</code></li>
+      </ul>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>Internally:</strong> POST <code>/api/auth/register</code> → auth-service stores the new user in its H2 DB volume.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 6 ── -->
+<div class="section" id="s6">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s6">6</div>
+    <div>
+      <div class="section-title">Viewer Login — View Pipeline Runs</div>
+      <div class="section-subtitle">Role-based access + RabbitMQ triggered on run fetch</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">6.1 — Login as Viewer <span class="tag tag-viewer">VIEWER</span></div>
+      <p>Logout → Login page:</p>
+      <ul>
+        <li>Username: <code>viewer1</code></li>
+        <li>Password: <code>viewer123</code></li>
+      </ul>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"The viewer role can only read data — they cannot create teams, users, or release groups. This demonstrates role-based access control."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">6.2 — View Pipeline Runs</div>
+      <p>Navigate to Pipelines / Runs. Select team <code>Backend Team</code> and repo <code>Sameer0322/Lynceus</code>.</p>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>What happens internally:</strong> GET <code>/api/github/Sameer0322/Lynceus/pipeline-summary</code> → pipeline-ingestion fetches from GitHub Actions API → <strong>publishes a <code>RunDiscoveredEvent</code> to RabbitMQ</strong> → build-metrics consumes the event and logs the ingestion. This is the async messaging flow in action.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 7 ── -->
+<div class="section" id="s7">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s7">7</div>
+    <div>
+      <div class="section-title">Admin — Create Release Groups</div>
+      <div class="section-subtitle">Tag pipeline runs to a named release</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">7.1 — Login back as Admin</div>
+      <p>Logout → Login as <code>admin</code> / <code>admin1234</code>.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">7.2 — Create a Release Group</div>
+      <p>Navigate to Release Groups → "New Release Group":</p>
+      <ul>
+        <li>Name: <code>v1.0 Release</code></li>
+        <li>Note: <code>First stable release</code></li>
+      </ul>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>Internally:</strong> POST <code>/api/releases</code> → NGINX → build-metrics service.</p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">7.3 — Tag a Pipeline Run</div>
+      <p>Inside <code>v1.0 Release</code> → "Add Pipeline" → select team and repo → pick a successful run.</p>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Release groups let the admin tag specific pipeline runs — for example, the CI run that produced the artifact for a production release. Viewers can see which runs are associated with which release."</em></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 8 ── -->
+<div class="section" id="s8">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s8">8</div>
+    <div>
+      <div class="section-title">RabbitMQ Message Broker Demo <span class="tag tag-mq">MQ</span></div>
+      <div class="section-subtitle">Exchange → Queue → Consumer — live message flow</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">Open RabbitMQ Management UI</div>
+      <p>Browser: <strong>http://localhost:15672</strong></p>
+      <ul>
+        <li>Username: <code>guest</code></li>
+        <li>Password: <code>guest</code></li>
+      </ul>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">8.1 — Show Exchanges tab</div>
+      <p>Click <strong>Exchanges</strong> tab → find <code>lynceus.direct</code> (type: direct)</p>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"This is our DirectExchange. pipeline-ingestion publishes messages here with the routing key <code>run.discovered</code>."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">8.2 — Show Queues tab</div>
+      <p>Click <strong>Queues and Streams</strong> → find <code>run.discovered.queue</code> → click it → note the Message rates and Total count.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">8.3 — Trigger a live message</div>
+      <div class="code-block">
+        <div class="code-label">bash — in a new terminal <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s http://localhost:80/api/github/Sameer0322/Lynceus/pipeline-summary \
+  | python3 -m json.tool | head -20</pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p><strong>What happens:</strong> pipeline-ingestion fetches workflows from GitHub → publishes <code>RunDiscoveredEvent(repo, timestamp, workflowCount)</code> to <code>lynceus.direct</code> with routing key <code>run.discovered</code> → RabbitMQ routes it to <code>run.discovered.queue</code> → build-metrics consumes it and stores an ingestion log.</p>
+      </div>
+      <p>Go back to RabbitMQ UI → <strong>Queues</strong> → <code>run.discovered.queue</code> → watch the message rate spike briefly then drop to 0.</p>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Messages flow through and get consumed almost immediately. The queue depth briefly goes to 1, then back to 0. This confirms the full async publish/subscribe pipeline is working."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">8.4 — Verify build-metrics received it</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
+      </div>
+      <p>Returns:</p>
+      <div class="code-block">
+        <div class="code-label">response</div>
+        <pre>{
+  "totalIngestions": 3,
+  "distinctRepos": 1,
+  "releaseGroups": 1,
+  "healthy": true
+}</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"<code>totalIngestions</code> increments each time pipeline-ingestion publishes a message and build-metrics receives it. This number goes up each time we call pipeline-summary."</em></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 9 ── -->
+<div class="section" id="s9">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s9">9</div>
+    <div>
+      <div class="section-title">Circuit Breaker Demo</div>
+      <div class="section-subtitle">Resilience4j — graceful degradation when build-metrics goes down</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="callout say">
+      <div class="callout-icon">💬</div>
+      <p><em>"Now we demonstrate fault tolerance. auth-service calls build-metrics on every login. If build-metrics is down, we don't want login to fail — we want graceful degradation."</em></p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">9.1 — Baseline: normal login</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -X POST http://localhost:80/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin1234"}'</pre>
+      </div>
+      <p>Returns token — normal.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">9.2 — Stop build-metrics</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker compose stop build-metrics</pre>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">9.3 — Confirm build-metrics is unreachable</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -v http://localhost:80/api/metrics/summary</pre>
+      </div>
+      <p>Returns <code>502 Bad Gateway</code> — NGINX can't reach build-metrics.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">9.4 — Login still works (fallback)</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -X POST http://localhost:80/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin1234"}'</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Even though build-metrics is completely down, login still returns a JWT. The Resilience4j circuit breaker catches the connection failure and runs the fallback method, returning <code>MetricsSummary{healthy: false}</code>. Login continues. This is graceful degradation — a downstream failure is isolated and doesn't cascade."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">9.5 — Restart and show recovery</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker compose start build-metrics
+sleep 10
+
+<span class="comment"># Confirm it's healthy again</span>
+curl -s http://localhost:8083/api/health
+
+<span class="comment"># Metrics endpoint is back</span>
+curl -s http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"After build-metrics recovers, the circuit breaker transitions from OPEN → HALF-OPEN → CLOSED automatically. Normal calls resume — no manual intervention needed."</em></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── STEP 10 ── -->
+<div class="section" id="s10">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge s10">10</div>
+    <div>
+      <div class="section-title">Kubernetes Self-Healing <span class="tag tag-k8s">Optional</span></div>
+      <div class="section-subtitle">replicas: 2 — kill a pod, watch Kubernetes reschedule it</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <p>Only run this if you have the Kubernetes cluster set up. Otherwise skip.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Apply manifests and watch pods</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>kubectl apply -f k8s/
+
+<span class="comment"># Watch pods in a separate terminal</span>
+kubectl get pods -n lynceus -w</pre>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Delete a pod to simulate a crash</div>
+      <div class="code-block">
+        <div class="code-label">bash — in another terminal <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>kubectl delete pod -n lynceus -l app=team-config --wait=false</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"With <code>replicas: 2</code> in every deployment, there is always at least one pod running when we kill one. Kubernetes detects the pod is gone and schedules a new one within seconds — that's self-healing."</em></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── QUICK REFERENCE ── -->
+<div class="section open" id="sref">
+  <div class="section-header" onclick="toggle(this)">
+    <div class="step-badge sref">⚡</div>
+    <div>
+      <div class="section-title">Quick Reference</div>
+      <div class="section-subtitle">All ports + copy-paste curl commands with $TOKEN</div>
+    </div>
+    <div class="chevron">▼</div>
+  </div>
+  <div class="section-body">
+
+    <div class="sub">
+      <div class="sub-title">All Ports</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>URL</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td class="port">http://localhost:5173</td><td>React frontend</td></tr>
+            <tr><td class="port">http://localhost:80</td><td>NGINX API gateway</td></tr>
+            <tr><td class="port">http://localhost:8081/api/health</td><td>pipeline-ingestion health</td></tr>
+            <tr><td class="port">http://localhost:8082/api/health</td><td>team-config health</td></tr>
+            <tr><td class="port">http://localhost:8083/api/health</td><td>build-metrics health</td></tr>
+            <tr><td class="port">http://localhost:8084/api/health</td><td>auth-service health</td></tr>
+            <tr><td class="port">http://localhost:15672</td><td>RabbitMQ Management UI (guest/guest)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Get a JWT and store it in $TOKEN</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>TOKEN=$(curl -s -X POST http://localhost:80/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin1234"}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+
+echo "Token acquired: ${TOKEN:0:30}..."</pre>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">Common Authenticated Calls</div>
+      <div class="code-block">
+        <div class="code-label">bash — list teams <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -H "Authorization: Bearer $TOKEN" \
+  http://localhost:80/api/teams | python3 -m json.tool</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — trigger ingestion (also publishes to RabbitMQ) <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -H "Authorization: Bearer $TOKEN" \
+  http://localhost:80/api/github/Sameer0322/Lynceus/pipeline-summary \
+  | python3 -m json.tool | head -30</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — metrics summary <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -H "Authorization: Bearer $TOKEN" \
+  http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — list release groups <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -H "Authorization: Bearer $TOKEN" \
+  http://localhost:80/api/releases | python3 -m json.tool</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — list users (admin only) <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s -H "Authorization: Bearer $TOKEN" \
+  http://localhost:80/api/auth/users | python3 -m json.tool</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — health check all services at once <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>for port in 8081 8082 8083 8084; do
+  echo -n "Port $port: "
+  curl -s http://localhost:$port/api/health
+  echo
+done</pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+function toggle(header) {
+  const section = header.closest('.section');
+  section.classList.toggle('open');
+}
+
+function copy(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+// Open all sections by default
+document.querySelectorAll('.section').forEach(s => s.classList.add('open'));
+</script>
+</body>
+</html>
