@@ -17,7 +17,9 @@ public class ReleaseGroupController {
     public ReleaseGroupController(ReleaseGroupService service) { this.service = service; }
 
     @GetMapping
-    public List<Map<String, Object>> getAll() { return service.getAll(); }
+    public List<Map<String, Object>> getAll() { 
+        return service.getAll(); 
+    }
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@RequestBody Map<String, Object> body, Authentication auth) {

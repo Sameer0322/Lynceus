@@ -88,7 +88,9 @@ function AppShell() {
                   <StageViewPage />
                 </RouteWatcher>
               } />
-              <Route path="/releases" element={<ReleaseGroupsPage />} />
+              <Route path="/releases" element={
+                <ReleaseGroupsPage />
+                } />
               <Route path="*" element={<div className="state-box"><span className="t1">Page not found</span></div>} />
             </Routes>
           </main>
