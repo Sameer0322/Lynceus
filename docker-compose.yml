@@ -1,5 +1,9 @@
 version: "3.9"
 
+networks:
+  lynceus-net:
+    driver: bridge
+
 services:
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
@@ -15,9 +19,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - lynceus-net
 
   pipeline-ingestion:
-    image: smriddhijain/pipeline-ingestion:1.0.0
+    image: lynceus/pipeline-ingestion:1.0.0
     build:
       context: backend/pipeline-ingestion
     container_name: pipeline-ingestion
@@ -33,9 +39,17 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - lynceus-net
 
   team-config:
-    image: smriddhijain/team-config:1.0.0
+    image: lynceus/team-config:1.0.0
     build:
       context: backend/team-config
     container_name: team-config
@@ -49,9 +63,17 @@ services:
       DB_PASS: ""
     volumes:
       - team-config-db:/data/db
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - lynceus-net
 
   build-metrics:
-    image: smriddhijain/build-metrics:1.0.0
+    image: lynceus/build-metrics:1.0.0
     build:
       context: backend/build-metrics
     container_name: build-metrics
@@ -72,9 +94,17 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8083/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - lynceus-net
 
   auth-service:
-    image: smriddhijain/auth-service:1.0.0
+    image: lynceus/auth-service:1.0.0
     build:
       context: backend/auth-service
     container_name: auth-service
@@ -92,7 +122,16 @@ services:
     volumes:
       - auth-service-db:/data/db
     depends_on:
-      - build-metrics
+      build-metrics:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8084/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - lynceus-net
 
   nginx:
     image: nginx:alpine
@@ -102,10 +141,16 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - pipeline-ingestion
-      - team-config
-      - build-metrics
-      - auth-service
+      pipeline-ingestion:
+        condition: service_healthy
+      team-config:
+        condition: service_healthy
+      build-metrics:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    networks:
+      - lynceus-net
 
 volumes:
   team-config-db:

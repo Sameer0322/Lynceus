@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lynceus — Architecture Overview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; padding: 40px 24px; }
+  h1 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .subtitle { color: #64748b; font-size: 14px; margin-bottom: 40px; }
+  .section { margin-bottom: 48px; }
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin-bottom: 20px; }
+
+  /* ── Flow diagram ── */
+  .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center; margin-bottom: 32px; }
+  .flow-item { text-align: center; }
+  .flow-box { background: #1e293b; border: 1.5px solid #334155; border-radius: 10px; padding: 14px 20px; min-width: 130px; }
+  .flow-box.gateway  { border-color: #3b82f6; background: #1e3a5f; }
+  .flow-box.service  { border-color: #10b981; background: #0f2d1f; }
+  .flow-box.mq       { border-color: #f59e0b; background: #2d1f06; }
+  .flow-box.client   { border-color: #8b5cf6; background: #1e1433; }
+  .flow-box .label   { font-size: 13px; font-weight: 600; color: #fff; }
+  .flow-box .sublabel { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .flow-box .port    { font-size: 10px; color: #64748b; margin-top: 4px; font-family: monospace; }
+  .arrow { font-size: 20px; color: #475569; padding: 0 8px; }
+  .arrow-label { font-size: 10px; color: #64748b; display: block; text-align: center; margin-top: 2px; }
+
+  /* ── Services grid ── */
+  .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .svc-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; }
+  .svc-card.gateway-card { border-color: #3b82f6; }
+  .svc-card.mq-card { border-color: #f59e0b; }
+  .svc-name { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .svc-port { font-size: 11px; font-family: monospace; color: #64748b; margin-bottom: 10px; }
+  .svc-desc { font-size: 13px; color: #94a3b8; line-height: 1.6; }
+  .svc-tech { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 11px; background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 2px 8px; color: #64748b; }
+  .tag.green { border-color: #10b981; color: #10b981; }
+  .tag.blue  { border-color: #3b82f6; color: #3b82f6; }
+  .tag.yellow{ border-color: #f59e0b; color: #f59e0b; }
+  .tag.purple{ border-color: #8b5cf6; color: #8b5cf6; }
+  .tag.red   { border-color: #ef4444; color: #ef4444; }
+
+  /* ── Communication table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #1e293b; color: #94a3b8; font-weight: 600; padding: 10px 14px; text-align: left; border-bottom: 1px solid #334155; }
+  td { padding: 10px 14px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1e293b44; }
+  .sync  { color: #3b82f6; font-weight: 600; }
+  .async { color: #f59e0b; font-weight: 600; }
+  .cb    { color: #ef4444; font-weight: 600; }
+
+  /* ── Circuit breaker box ── */
+  .cb-box { background: #1e293b; border: 1.5px solid #ef4444; border-radius: 10px; padding: 24px; }
+  .cb-title { font-size: 15px; font-weight: 600; color: #ef4444; margin-bottom: 12px; }
+  .cb-flow { display: flex; gap: 0; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .cb-state { text-align: center; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+  .state-closed  { background: #0f2d1f; border: 1px solid #10b981; color: #10b981; }
+  .state-open    { background: #2d0f0f; border: 1px solid #ef4444; color: #ef4444; }
+  .state-half    { background: #2d1f06; border: 1px solid #f59e0b; color: #f59e0b; }
+  .cb-arrow { padding: 0 10px; color: #475569; font-size: 18px; }
+  .cb-params { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .cb-param { background: #0f172a; border-radius: 6px; padding: 8px 12px; font-size: 12px; }
+  .cb-param .key { color: #64748b; }
+  .cb-param .val { color: #e2e8f0; font-weight: 600; font-family: monospace; }
+
+  /* ── Principles ── */
+  .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .principle { background: #1e293b; border-radius: 8px; padding: 16px; border-left: 3px solid #3b82f6; }
+  .principle.amber { border-color: #f59e0b; }
+  .principle.green { border-color: #10b981; }
+  .principle.red   { border-color: #ef4444; }
+  .principle .title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .principle .body  { font-size: 12px; color: #94a3b8; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<h1>Lynceus</h1>
+<p class="subtitle">Self-hosted GitHub Actions release-tracking dashboard &nbsp;·&nbsp; Microservices Architecture</p>
+
+<!-- ── 1. Request flow ── -->
+<div class="section">
+  <div class="section-title">Request Flow</div>
+  <div class="flow">
+    <div class="flow-item">
+      <div class="flow-box client">
+        <div class="label">Browser / Client</div>
+        <div class="sublabel">React 18 + Vite</div>
+        <div class="port">:5173 (dev)</div>
+      </div>
+    </div>
+    <div class="flow-item">
+      <span class="arrow">→</span>
+      <span class="arrow-label">HTTP</span>
+    </div>
+    <div class="flow-item">
+      <div class="flow-box gateway">
+        <div class="label">NGINX Gateway</div>
+        <div class="sublabel">Single entry point</div>
+        <div class="port">:80 (all /api/*)</div>
+      </div>
+    </div>
+    <div class="flow-item">
+      <span class="arrow">→</span>
+      <span class="arrow-label">routes by path</span>
+    </div>
+    <div class="flow-item" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="flow-box service">
+        <div class="label">auth-service</div>
+        <div class="port">/api/auth/* → :8084</div>
+      </div>
+      <div class="flow-box service">
+        <div class="label">team-config</div>
+        <div class="port">/api/teams/* → :8082</div>
+      </div>
+      <div class="flow-box service">
+        <div class="label">build-metrics</div>
+        <div class="port">/api/releases/* → :8083</div>
+      </div>
+      <div class="flow-box service">
+        <div class="label">pipeline-ingestion</div>
+        <div class="port">/api/github/* → :8081</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Async flow -->
+  <div style="text-align:center;margin-top:8px;">
+    <span style="font-size:13px;color:#94a3b8;">pipeline-ingestion</span>
+    <span style="color:#f59e0b;padding:0 10px;font-size:18px;">→</span>
+    <span style="border:1.5px solid #f59e0b;border-radius:6px;padding:4px 14px;font-size:13px;color:#f59e0b;">RabbitMQ <span style="font-size:11px;font-family:monospace;">run.discovered.queue</span></span>
+    <span style="color:#f59e0b;padding:0 10px;font-size:18px;">→</span>
+    <span style="font-size:13px;color:#94a3b8;">build-metrics</span>
+    <span style="color:#64748b;font-size:12px;margin-left:12px;">(async — decoupled)</span>
+  </div>
+</div>
+
+<!-- ── 2. Services ── -->
+<div class="section">
+  <div class="section-title">4 Microservices — Each with its Own Database</div>
+  <div class="services-grid">
+    <div class="svc-card">
+      <div class="svc-name">pipeline-ingestion</div>
+      <div class="svc-port">:8081 &nbsp;·&nbsp; /api/github/*</div>
+      <div class="svc-desc">Polls GitHub Actions API for new workflow runs. Publishes <code>RunDiscoveredEvent</code> to RabbitMQ when a new run is found.</div>
+      <div class="svc-tech">
+        <span class="tag green">Spring Boot 3.4</span>
+        <span class="tag green">H2 DB</span>
+        <span class="tag yellow">RabbitMQ publisher</span>
+      </div>
+    </div>
+    <div class="svc-card">
+      <div class="svc-name">team-config</div>
+      <div class="svc-port">:8082 &nbsp;·&nbsp; /api/teams/*</div>
+      <div class="svc-desc">Manages teams and their repo mappings. Admin CRUD — which team owns which GitHub repos.</div>
+      <div class="svc-tech">
+        <span class="tag green">Spring Boot 3.4</span>
+        <span class="tag green">H2 DB</span>
+        <span class="tag blue">JWT Auth</span>
+      </div>
+    </div>
+    <div class="svc-card">
+      <div class="svc-name">build-metrics</div>
+      <div class="svc-port">:8083 &nbsp;·&nbsp; /api/releases/*</div>
+      <div class="svc-desc">Consumes run events from RabbitMQ, stores them. Manages release groups and pipeline tagging. Exposes metrics summary.</div>
+      <div class="svc-tech">
+        <span class="tag green">Spring Boot 3.4</span>
+        <span class="tag green">H2 DB</span>
+        <span class="tag yellow">RabbitMQ consumer</span>
+      </div>
+    </div>
+    <div class="svc-card">
+      <div class="svc-name">auth-service</div>
+      <div class="svc-port">:8084 &nbsp;·&nbsp; /api/auth/*</div>
+      <div class="svc-desc">Issues JWT tokens, manages users. Calls build-metrics via <strong>Resilience4j circuit breaker</strong> for the full health check.</div>
+      <div class="svc-tech">
+        <span class="tag green">Spring Boot 3.4</span>
+        <span class="tag green">H2 DB</span>
+        <span class="tag red">Circuit Breaker</span>
+        <span class="tag blue">JWT issuer</span>
+      </div>
+    </div>
+    <div class="svc-card gateway-card">
+      <div class="svc-name">NGINX</div>
+      <div class="svc-port">:80 &nbsp;·&nbsp; API Gateway</div>
+      <div class="svc-desc">Single entry point for all API calls. Routes by URL path prefix to the correct upstream service. Hides service topology from clients.</div>
+      <div class="svc-tech">
+        <span class="tag blue">Reverse proxy</span>
+        <span class="tag blue">Load balancer</span>
+        <span class="tag blue">Path-based routing</span>
+      </div>
+    </div>
+    <div class="svc-card mq-card">
+      <div class="svc-name">RabbitMQ</div>
+      <div class="svc-port">:5672 (AMQP) &nbsp;·&nbsp; :15672 (UI)</div>
+      <div class="svc-desc">Message broker for async decoupling. pipeline-ingestion publishes; build-metrics consumes. Services never call each other directly for this flow.</div>
+      <div class="svc-tech">
+        <span class="tag yellow">Exchange: lynceus.direct</span>
+        <span class="tag yellow">Queue: run.discovered</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 3. Communication table ── -->
+<div class="section">
+  <div class="section-title">Inter-Service Communication</div>
+  <table>
+    <thead>
+      <tr>
+        <th>From</th><th>To</th><th>Type</th><th>How</th><th>Why</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Client / Browser</td>
+        <td>All services</td>
+        <td><span class="sync">Sync</span></td>
+        <td>HTTP via NGINX :80</td>
+        <td>Single entry point — clients never know service ports</td>
+      </tr>
+      <tr>
+        <td>pipeline-ingestion</td>
+        <td>build-metrics</td>
+        <td><span class="async">Async</span></td>
+        <td>RabbitMQ <code>run.discovered.queue</code></td>
+        <td>Decoupling — ingestion continues even if metrics is down</td>
+      </tr>
+      <tr>
+        <td>auth-service</td>
+        <td>build-metrics</td>
+        <td><span class="sync">Sync</span> + <span class="cb">CB</span></td>
+        <td>HTTP REST (internal) + Resilience4j</td>
+        <td>Circuit breaker prevents cascade failure on health check</td>
+      </tr>
+      <tr>
+        <td>All services</td>
+        <td>JWT validation</td>
+        <td><span class="sync">Sync</span></td>
+        <td>Local token validation (shared secret)</td>
+        <td>Stateless — no central session store needed</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ── 4. Circuit breaker ── -->
+<div class="section">
+  <div class="section-title">Circuit Breaker — Resilience4j</div>
+  <div class="cb-box">
+    <div class="cb-title">auth-service → build-metrics (MetricsClient)</div>
+    <div class="cb-flow">
+      <div class="cb-state state-closed">CLOSED<br><small>Normal operation</small></div>
+      <div class="cb-arrow">→ 3+ failures →</div>
+      <div class="cb-state state-open">OPEN<br><small>Fallback returns instantly</small></div>
+      <div class="cb-arrow">→ after 10s →</div>
+      <div class="cb-state state-half">HALF-OPEN<br><small>2 probe calls</small></div>
+      <div class="cb-arrow">→ probes pass →</div>
+      <div class="cb-state state-closed">CLOSED<br><small>Recovered</small></div>
+    </div>
+    <div class="cb-params">
+      <div class="cb-param"><span class="key">slidingWindowSize: </span><span class="val">5 calls</span></div>
+      <div class="cb-param"><span class="key">failureRateThreshold: </span><span class="val">50%</span></div>
+      <div class="cb-param"><span class="key">waitDurationInOpenState: </span><span class="val">10s</span></div>
+      <div class="cb-param"><span class="key">permittedCallsInHalfOpen: </span><span class="val">2</span></div>
+    </div>
+    <div style="margin-top:14px;font-size:12px;color:#94a3b8;">
+      <strong style="color:#ef4444;">Fallback:</strong> When OPEN, returns <code>MetricsSummary{healthy: false}</code> immediately — no timeout, no cascade failure.
+      Auth-service itself keeps returning HTTP 200. Only the metrics data shows degraded state.
+    </div>
+  </div>
+</div>
+
+<!-- ── 5. Core principles ── -->
+<div class="section">
+  <div class="section-title">Core Architectural Principles</div>
+  <div class="principles">
+    <div class="principle">
+      <div class="title">Database per Service</div>
+      <div class="body">Each service owns its data store exclusively. No shared tables. Services communicate via APIs or events — never via shared DB.</div>
+    </div>
+    <div class="principle amber">
+      <div class="title">Async Where Possible</div>
+      <div class="body">pipeline-ingestion → RabbitMQ → build-metrics. The ingestion service doesn't care if metrics is slow or down. Fire and forget.</div>
+    </div>
+    <div class="principle green">
+      <div class="title">Single Entry Point</div>
+      <div class="body">NGINX gateway is the only port exposed to clients. Services run on internal ports. Easy to add auth, rate limiting, TLS at one place.</div>
+    </div>
+    <div class="principle red">
+      <div class="title">Fail Gracefully</div>
+      <div class="body">Circuit breaker stops auth-service from hanging when build-metrics is down. Fallback data returned immediately. System degrades, not fails.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 6. Stack ── -->
+<div class="section">
+  <div class="section-title">Tech Stack</div>
+  <table>
+    <thead><tr><th>Layer</th><th>Technology</th><th>Version</th></tr></thead>
+    <tbody>
+      <tr><td>Microservices</td><td>Spring Boot</td><td>3.4.5 / Java 21</td></tr>
+      <tr><td>Frontend</td><td>React + Vite</td><td>18 / 5</td></tr>
+      <tr><td>API Gateway</td><td>NGINX</td><td>1.25-alpine</td></tr>
+      <tr><td>Message Broker</td><td>RabbitMQ</td><td>3.13-management</td></tr>
+      <tr><td>Databases</td><td>H2 (dev) / PostgreSQL (prod)</td><td>file-based per service</td></tr>
+      <tr><td>Auth</td><td>JWT (HS256)</td><td>stateless, validated per service</td></tr>
+      <tr><td>Resilience</td><td>Resilience4j</td><td>Circuit Breaker + fallback</td></tr>
+      <tr><td>Container Runtime</td><td>Docker + Docker Compose</td><td>v2</td></tr>
+      <tr><td>Orchestration</td><td>Kubernetes</td><td>manifests in k8s/</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div style="text-align:center;color:#334155;font-size:12px;padding:20px 0;">
+  Lynceus · BITS Pilani Scalable Services Assignment-2
+</div>
+
+</body>
+</html>

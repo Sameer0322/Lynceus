@@ -104,6 +104,17 @@ html, body {
 .header-title { font-size: 30px; font-weight: 600; }
 .header-home-link { cursor: pointer; }
 .header-home-link:hover { opacity: 0.75; }
+.brand-animate {
+  display: inline-block;
+  transition: opacity 0.4s ease, filter 0.4s ease, transform 0.35s ease;
+  will-change: opacity, filter, transform;
+  min-width: 140px;
+}
+.brand-fading {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.82);
+}
 .header-divider { width: 1px; height: 20px; background: var(--border); }
 .header-stats { display: flex; gap: 6px; }
 .stat-chip {
@@ -1028,6 +1039,7 @@ textarea.finput { resize: vertical; min-height: 90px; font-family: monospace; fo
   margin: 18px 0 10px;
   display: flex; align-items: center;
 }
+.admin-panel-body { padding: 16px 20px 24px; max-height: 70vh; overflow-y: auto; }
 .admin-rate-limit-section { padding: 4px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 .admin-rate-limit-section .admin-section-title { margin-top: 4px; }
 #rateLimitWidget { padding: 0 2px 8px; }

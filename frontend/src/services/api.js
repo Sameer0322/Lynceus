@@ -53,7 +53,14 @@ export async function apiGetReleases() {
   const r = await fetch(`${API_BASE}/api/releases`, { headers: _headers(false) });
   if (!r.ok) throw new Error(`Failed to load releases (${r.status})`);
   const data = await r.json();
-  return Array.isArray(data) ? data : (data.value || []);
+  const groups = Array.isArray(data) ? data : (data.value || []);
+  // H2 JDBC returns uppercase column names (ID, NAME, NOTE); normalise to lowercase
+  return groups.map(g => ({
+    id: g.id ?? g.ID,
+    name: g.name ?? g.NAME,
+    note: g.note ?? g.NOTE ?? '',
+    pipelineCount: g.PIPELINE_COUNT ?? g.pipelineCount ?? 0,
+  }));
 }
 
 export async function apiCreateRelease(name) {
@@ -86,7 +93,22 @@ export async function apiGetReleasePipelines(id) {
   const r = await fetch(`${API_BASE}/api/releases/${id}/pipelines`, { headers: _headers(false) });
   if (!r.ok) throw new Error(`Failed to load pipelines (${r.status})`);
   const data = await r.json();
-  return Array.isArray(data) ? data : (data.value || []);
+  const rows = Array.isArray(data) ? data : (data.value || []);
+  // H2 JDBC returns uppercase column names; normalise to camelCase
+  return rows.map(p => ({
+    id:          p.id          ?? p.ID,
+    groupId:     p.groupId     ?? p.GROUPID,
+    runId:       p.runId       ?? p.RUNID,
+    repo:        p.repo        ?? p.REPO,
+    branch:      p.branch      ?? p.BRANCH,
+    runNumber:   p.runNumber   ?? p.RUNNUMBER,
+    message:     p.message     ?? p.MESSAGE,
+    note:        p.note        ?? p.NOTE,
+    addedBy:     p.addedBy     ?? p.ADDEDBY,
+    addedAt:     p.addedAt     ?? p.ADDEDAT,
+    displayOrder:p.displayOrder?? p.DISPLAYORDER,
+    iNumber:     p.iNumber     ?? p.INUMBER,
+  }));
 }
 
 export async function apiAddPipeline(releaseId, payload) {
@@ -205,7 +227,11 @@ export async function apiGetUsers() {
   const r = await fetch(`${API_BASE}/api/auth/users`, { headers: _headers(false) });
   if (!r.ok) throw new Error(`Failed to load users (${r.status})`);
   const data = await r.json();
-  return data.map(u => ({ ...u, role: u.role?.toLowerCase() }));
+  // H2 returns uppercase column names (USERNAME, ROLE); normalize to lowercase
+  return data.map(u => ({
+    username: u.USERNAME ?? u.username,
+    role: (u.ROLE ?? u.role)?.toLowerCase(),
+  }));
 }
 
 export async function apiCreateUser(username, password, role = 'viewer') {

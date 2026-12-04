@@ -4,7 +4,7 @@
 #
 # Prerequisites:
 #   - Docker Desktop running
-#   - `docker login` already done as smriddhijain
+#   - `docker login` already done as lynceus
 #   - Maven 3.9+ and Java 21 on PATH
 
 set -euo pipefail
@@ -13,7 +13,7 @@ PUSH=false
 [[ "${1:-}" == "--push" ]] && PUSH=true
 
 SERVICES=(pipeline-ingestion team-config build-metrics auth-service)
-REGISTRY="smriddhijain"
+REGISTRY="lynceus"
 TAG="1.0.0"
 
 for svc in "${SERVICES[@]}"; do

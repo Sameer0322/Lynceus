@@ -17,7 +17,9 @@ public class TeamsController {
     public TeamsController(TeamsConfigService service) { this.service = service; }
 
     @GetMapping
-    public List<Map<String, Object>> getAll() { return service.getAll(); }
+    public List<Map<String, Object>> getAll() { 
+        return service.getAll(); 
+    }
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> create(@RequestBody Map<String, String> body) {

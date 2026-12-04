@@ -19,7 +19,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (newPw.length < 6) { setError('New password must be at least 6 characters.'); return; }
+    if (newPw.length < 8) { setError('New password must be at least 8 characters.'); return; }
     if (newPw !== confirmPw) { setError('New passwords do not match.'); return; }
     setLoading(true);
     try {
@@ -57,7 +57,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
             <input
               className="finput"
               type="password"
-              placeholder="min 6 characters"
+              placeholder="min 8 characters"
               autoComplete="new-password"
               value={newPw}
               onChange={e => setNewPw(e.target.value)}

@@ -15,7 +15,9 @@ metadata:
   name: build-metrics
   namespace: lynceus
 spec:
-  replicas: 1
+  replicas: 2
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: build-metrics
@@ -26,7 +28,7 @@ spec:
     spec:
       containers:
         - name: build-metrics
-          image: smriddhijain/build-metrics:1.0.0
+          image: lynceus/build-metrics:1.0.0
           ports:
             - containerPort: 8083
           env:
@@ -36,7 +38,7 @@ spec:
                   name: lynceus-secrets
                   key: JWT_SECRET
             - name: DB_URL
-              value: "jdbc:h2:file:/data/db/buildmetrics;DB_CLOSE_DELAY=-1;AUTO_SERVER=FALSE"
+              value: "jdbc:h2:mem:buildmetrics;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
             - name: DB_DRIVER
               value: org.h2.Driver
             - name: DB_USER
@@ -63,25 +65,27 @@ spec:
                 secretKeyRef:
                   name: lynceus-secrets
                   key: RABBITMQ_PASS
-          volumeMounts:
-            - name: db-storage
-              mountPath: /data/db
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           livenessProbe:
             httpGet:
               path: /api/health
               port: 8083
-            initialDelaySeconds: 30
+            initialDelaySeconds: 90
             periodSeconds: 10
+            failureThreshold: 5
           readinessProbe:
             httpGet:
               path: /api/health
               port: 8083
-            initialDelaySeconds: 20
+            initialDelaySeconds: 60
             periodSeconds: 5
-      volumes:
-        - name: db-storage
-          persistentVolumeClaim:
-            claimName: build-metrics-db
+            failureThreshold: 5
 ---
 apiVersion: v1
 kind: Service

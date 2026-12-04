@@ -17,7 +17,13 @@ public class ReleaseGroupService {
     public ReleaseGroupService(JdbcClient jdbc) { this.jdbc = jdbc; }
 
     public List<Map<String, Object>> getAll() {
-        return jdbc.sql("SELECT ID, NAME, NOTE FROM PIPELINE_DB_RELEASEGROUPS ORDER BY ID").query().listOfRows();
+        return jdbc.sql(
+            "SELECT g.ID, g.NAME, g.NOTE, COUNT(p.ID) AS PIPELINE_COUNT " +
+            "FROM PIPELINE_DB_RELEASEGROUPS g " +
+            "LEFT JOIN PIPELINE_DB_RELEASEPIPELINES p ON p.GROUPID = g.ID " +
+            "GROUP BY g.ID, g.NAME, g.NOTE " +
+            "ORDER BY g.ID")
+            .query().listOfRows();
     }
 
     public Map<String, Object> create(String name, String note, String createdBy) {
