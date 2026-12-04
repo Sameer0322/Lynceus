@@ -320,6 +320,20 @@
     <div class="chevron">▼</div>
   </div>
   <div class="section-body">
+    <div class="sub">
+      <div class="sub-title">0.0 — Verify tools are installed</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker info           <span class="comment"># must show 'Server: Docker Desktop'</span>
+node --version        <span class="comment"># must be v18 or above</span>
+npm --version         <span class="comment"># must be v9 or above</span>
+minikube version      <span class="comment"># needed for the Kubernetes demo (Step 10)</span></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <p>If Docker Desktop is not running, start it now. <code>minikube</code> is only needed for Step 10 — the main Docker Compose demo works without it.</p>
+      </div>
+    </div>
     <div class="callout warn">
       <div class="callout-icon">⚠️</div>
       <p>Three microservices validate <strong>JWT_SECRET</strong> on startup — it must be <strong>≥ 32 characters</strong> or the container exits immediately with <code>IllegalStateException</code>.</p>
@@ -441,6 +455,26 @@ ADMIN_PASSWORD=admin1234</pre>
       </div>
     </div>
 
+    <div class="sub">
+      <div class="sub-title">1.5 — Open the Architecture Diagram</div>
+      <div class="code-block">
+        <div class="code-label">bash — open in browser <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>open docs/architecture-flow-diagram.html</pre>
+      </div>
+      <p>Walk through the diagram pointing out:</p>
+      <ul>
+        <li><strong>4 Spring Boot services</strong> with their ports (:8081–:8084)</li>
+        <li><strong>NGINX gateway (:80)</strong> routing by URL prefix — single entry point for the frontend</li>
+        <li><strong>RabbitMQ DirectExchange</strong> — pipeline-ingestion publishes, build-metrics consumes (async decoupling)</li>
+        <li><strong>Circuit breaker (red dashed)</strong> — auth-service → build-metrics REST call; this is what we demonstrate in Step 9</li>
+        <li>Communication table: synchronous REST vs asynchronous MQ</li>
+      </ul>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"This red dashed arrow between auth-service and build-metrics is the circuit-breaker-protected REST call. When build-metrics fails, the circuit opens and returns a fallback instantly — that's what we'll prove in Step 9."</em></p>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -457,6 +491,21 @@ ADMIN_PASSWORD=admin1234</pre>
   <div class="section-body">
 
     <div class="sub">
+      <div class="sub-title">2.0 — Organize your terminals</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Terminal</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Terminal 1</strong></td><td>Docker Compose logs (<code>docker compose up</code>)</td></tr>
+            <tr><td><strong>Terminal 2</strong></td><td>CLI commands, curl, health checks</td></tr>
+            <tr><td><strong>Terminal 3</strong></td><td>Frontend dev server (<code>npm run dev</code>)</td></tr>
+            <tr><td><strong>Terminal 4</strong></td><td>Kubernetes pod watch (<code>kubectl get pods -n lynceus -w</code>) — used in Step 10</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sub">
       <div class="sub-title">2.1 — Confirm nothing is running</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
@@ -467,14 +516,20 @@ docker ps --format "table {{.Names}}\t{{.Status}}"</pre>
     </div>
 
     <div class="sub">
-      <div class="sub-title">2.2 — Build all images and start</div>
+      <div class="sub-title">2.2 — Start services (Terminal 1)</div>
+      <p><strong>First time / after code changes</strong> — build images from source (takes 3–5 minutes):</p>
       <div class="code-block">
-        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>docker compose up --build -d</pre>
+        <div class="code-label">bash — first-time build <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker compose up --build</pre>
+      </div>
+      <p><strong>Demo day (images already built)</strong> — start in foreground to see live logs:</p>
+      <div class="code-block">
+        <div class="code-label">bash — Terminal 1: foreground (recommended for demo) <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>docker compose up</pre>
       </div>
       <div class="callout info">
         <div class="callout-icon">ℹ️</div>
-        <p><strong>Why <code>--build</code>:</strong> Forces Docker to compile the Maven JARs and rebuild the images from source, rather than using any cached layer. <code>-d</code> runs in detached (background) mode. Takes ~3–5 minutes the first time.</p>
+        <p>Running in <strong>foreground</strong> (without <code>-d</code>) lets you see the startup logs in Terminal 1 while you work in Terminal 2 — faculty appreciate seeing the Spring Boot banners and RabbitMQ connection messages.</p>
       </div>
     </div>
 
@@ -775,10 +830,19 @@ npm run dev</pre>
 
     <div class="sub">
       <div class="sub-title">8.3 — Trigger a live message</div>
+      <p>First confirm the baseline — in the RabbitMQ UI (<strong>Queues</strong> → <code>run.discovered.queue</code>), note the queue shows <strong>0 Ready messages</strong>.</p>
       <div class="code-block">
-        <div class="code-label">bash — in a new terminal <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>curl -s http://localhost:80/api/github/Sameer0322/Lynceus/pipeline-summary \
-  | python3 -m json.tool | head -20</pre>
+        <div class="code-label">bash — get a token first <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>TOKEN=$(curl -s -X POST http://localhost:80/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin1234"}' \
+  | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+echo "Token: ${TOKEN:0:30}..."</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — trigger ingestion (publishes to RabbitMQ) <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s http://localhost:80/api/github/sync \
+  -H "Authorization: Bearer $TOKEN"</pre>
       </div>
       <div class="callout info">
         <div class="callout-icon">ℹ️</div>
@@ -817,12 +881,12 @@ npm run dev</pre>
 </div>
 
 <!-- ── STEP 9 ── -->
-<div class="section" id="s9">
+<div class="section open" id="s9">
   <div class="section-header" onclick="toggle(this)">
     <div class="step-badge s9">9</div>
     <div>
       <div class="section-title">Circuit Breaker Demo</div>
-      <div class="section-subtitle">Resilience4j — graceful degradation when build-metrics goes down</div>
+      <div class="section-subtitle">Resilience4j — /api/health/full shows CLOSED → OPEN → CLOSED</div>
     </div>
     <div class="chevron">▼</div>
   </div>
@@ -830,67 +894,113 @@ npm run dev</pre>
 
     <div class="callout say">
       <div class="callout-icon">💬</div>
-      <p><em>"Now we demonstrate fault tolerance. auth-service calls build-metrics on every login. If build-metrics is down, we don't want login to fail — we want graceful degradation."</em></p>
+      <p><em>"Now we demonstrate fault tolerance. auth-service exposes an <code>/api/health/full</code> endpoint that internally calls build-metrics via REST — protected by a Resilience4j circuit breaker. When build-metrics fails repeatedly, the circuit opens and returns a fallback instantly, with no timeout."</em></p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.1 — Baseline: normal login</div>
+      <div class="sub-title">9.0 — Get a token first</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>curl -s -X POST http://localhost:80/api/auth/login \
+        <pre>TOKEN=$(curl -s -X POST http://localhost:80/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin1234"}'</pre>
+  -d '{"username":"admin","password":"admin1234"}' \
+  | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+echo "Token: ${TOKEN:0:40}..."</pre>
       </div>
-      <p>Returns token — normal.</p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.2 — Stop build-metrics</div>
+      <div class="sub-title">9.1 — BEFORE: circuit CLOSED (healthy)</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -s http://localhost:80/api/health/full \
+  -H "Authorization: Bearer $TOKEN"</pre>
+      </div>
+      <p>Expected output — circuit is CLOSED, build-metrics is reachable:</p>
+      <div class="code-block">
+        <div class="code-label">response — circuit CLOSED</div>
+        <pre>{
+  "status": "UP",
+  "service": "auth-service",
+  "buildMetrics": {
+    "healthy": true
+  }
+}</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"This endpoint on auth-service calls build-metrics internally over REST and wraps the response. <code>healthy: true</code> means the circuit is closed and the downstream service is reachable."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">9.2 — Stop build-metrics to simulate a crash</div>
+      <div class="code-block">
+        <div class="code-label">bash — Terminal 2 <button class="copy-btn" onclick="copy(this)">Copy</button></div>
         <pre>docker compose stop build-metrics</pre>
       </div>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.3 — Confirm build-metrics is unreachable</div>
-      <div class="code-block">
-        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>curl -v http://localhost:80/api/metrics/summary</pre>
+      <div class="sub-title">9.3 — Send 6 requests — watch the circuit OPEN</div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p>Resilience4j opens the circuit after a threshold of failures (~3). The first 1–2 calls may still show <code>healthy:true</code>, then failures accumulate, and after the threshold the circuit opens — remaining calls return <code>healthy:false</code> <strong>instantly</strong> with no connection attempt.</p>
       </div>
-      <p>Returns <code>502 Bad Gateway</code> — NGINX can't reach build-metrics.</p>
+      <div class="code-block">
+        <div class="code-label">bash — 6-request loop <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>for i in {1..6}; do
+  echo -n "Request $i: "
+  curl -s http://localhost:80/api/health/full \
+    -H "Authorization: Bearer $TOKEN"
+  echo ""
+  sleep 1
+done</pre>
+      </div>
+      <p>Watch the transition: first requests return <code>healthy:true</code>, then after the circuit threshold is hit, calls instantly return <code>healthy:false</code> — no wait, no timeout.</p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.4 — Login still works (fallback)</div>
+      <div class="sub-title">9.4 — AFTER: circuit OPEN — instant fallback</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>curl -s -X POST http://localhost:80/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin1234"}'</pre>
+        <pre>curl -s http://localhost:80/api/health/full \
+  -H "Authorization: Bearer $TOKEN"</pre>
+      </div>
+      <p>Expected output — circuit OPEN, fallback kicks in immediately:</p>
+      <div class="code-block">
+        <div class="code-label">response — circuit OPEN (fallback)</div>
+        <pre>{
+  "status": "UP",
+  "service": "auth-service",
+  "buildMetrics": {
+    "healthy": false
+  }
+}</pre>
       </div>
       <div class="callout say">
         <div class="callout-icon">💬</div>
-        <p><em>"Even though build-metrics is completely down, login still returns a JWT. The Resilience4j circuit breaker catches the connection failure and runs the fallback method, returning <code>MetricsSummary{healthy: false}</code>. Login continues. This is graceful degradation — a downstream failure is isolated and doesn't cascade."</em></p>
+        <p><em>"Notice two things: (1) the response comes back instantly — no waiting for a connection timeout. The circuit breaker short-circuits the call and runs the fallback directly. (2) auth-service itself is still UP — the failure is isolated. This is graceful degradation: a downstream failure doesn't cascade upward."</em></p>
       </div>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.5 — Restart and show recovery</div>
+      <div class="sub-title">9.5 — Restart build-metrics — circuit recovers</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
         <pre>docker compose start build-metrics
-sleep 10
+sleep 15
 
-<span class="comment"># Confirm it's healthy again</span>
+<span class="comment"># Confirm build-metrics is healthy again</span>
 curl -s http://localhost:8083/api/health
 
-<span class="comment"># Metrics endpoint is back</span>
-curl -s http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
+<span class="comment"># Try /api/health/full — circuit moves OPEN → HALF-OPEN → CLOSED</span>
+curl -s http://localhost:80/api/health/full \
+  -H "Authorization: Bearer $TOKEN"</pre>
       </div>
       <div class="callout say">
         <div class="callout-icon">💬</div>
-        <p><em>"After build-metrics recovers, the circuit breaker transitions from OPEN → HALF-OPEN → CLOSED automatically. Normal calls resume — no manual intervention needed."</em></p>
+        <p><em>"After build-metrics recovers, the circuit breaker transitions from OPEN → HALF-OPEN → CLOSED automatically. The first probe call in HALF-OPEN state succeeds, and the circuit closes. No manual intervention needed."</em></p>
       </div>
     </div>
 
@@ -903,7 +1013,7 @@ curl -s http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
     <div class="step-badge s10">10</div>
     <div>
       <div class="section-title">Kubernetes Self-Healing <span class="tag tag-k8s">Optional</span></div>
-      <div class="section-subtitle">replicas: 2 — kill a pod, watch Kubernetes reschedule it</div>
+      <div class="section-subtitle">replicas: 2 — full cluster setup + kill a pod, watch Kubernetes reschedule it</div>
     </div>
     <div class="chevron">▼</div>
   </div>
@@ -911,29 +1021,130 @@ curl -s http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
 
     <div class="callout warn">
       <div class="callout-icon">⚠️</div>
-      <p>Only run this if you have the Kubernetes cluster set up. Otherwise skip.</p>
+      <p>Requires <code>minikube</code> running and all 4 service Docker images built. Run Steps 2–8 first (Docker Compose demo), then come back here. If time is limited, skip to Step 10.6 (self-healing demo).</p>
+    </div>
+
+    <div class="callout say">
+      <div class="callout-icon">💬</div>
+      <p><em>"We've now seen the full Docker Compose demo. Let me show the same system deployed on Kubernetes. This demonstrates that our deployment manifests are production-ready — 9 YAML files, namespace isolation, ConfigMap/Secret separation, liveness and readiness probes, and <code>replicas: 2</code> for three services."</em></p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">Apply manifests and watch pods</div>
+      <div class="sub-title">10.1 — Tear down Docker Compose</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>kubectl apply -f k8s/
-
-<span class="comment"># Watch pods in a separate terminal</span>
-kubectl get pods -n lynceus -w</pre>
+        <pre>docker compose down</pre>
       </div>
     </div>
 
     <div class="sub">
-      <div class="sub-title">Delete a pod to simulate a crash</div>
+      <div class="sub-title">10.2 — Load images into minikube</div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <p>minikube has its own Docker daemon — it cannot see images built in your host Docker. You must load them explicitly. This takes ~30–60 seconds per image.</p>
+      </div>
       <div class="code-block">
-        <div class="code-label">bash — in another terminal <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>kubectl delete pod -n lynceus -l app=team-config --wait=false</pre>
+        <div class="code-label">bash — load all 4 service images <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>minikube image load lynceus/pipeline-ingestion:1.0.0
+minikube image load lynceus/team-config:1.0.0
+minikube image load lynceus/build-metrics:1.0.0
+minikube image load lynceus/auth-service:1.0.0</pre>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">10.3 — Apply all 9 Kubernetes manifests</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>kubectl apply -f k8s/</pre>
+      </div>
+      <p>This creates: namespace, ConfigMap, Secret, RabbitMQ, 4 service Deployments + Services, NGINX gateway — all in the <code>lynceus</code> namespace.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">10.4 — Patch secrets with real values from .env</div>
+      <div class="code-block">
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>source .env
+kubectl patch secret lynceus-secrets -n lynceus \
+  -p "{\"stringData\":{
+    \"JWT_SECRET\":\"$JWT_SECRET\",
+    \"RABBITMQ_PASS\":\"guest\",
+    \"ADMIN_PASSWORD\":\"$ADMIN_PASSWORD\",
+    \"GITHUB_TOKEN\":\"$GITHUB_TOKEN\"
+  }}"</pre>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">10.5 — Set correct replica counts</div>
+      <div class="code-block">
+        <div class="code-label">bash — scale to match manifest intent <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre><span class="comment"># Single replica: RabbitMQ, NGINX, pipeline-ingestion</span>
+kubectl scale deployment rabbitmq nginx-gateway pipeline-ingestion \
+  --replicas=1 -n lynceus
+
+<span class="comment"># Two replicas: auth-service, build-metrics, team-config</span>
+kubectl scale deployment auth-service build-metrics team-config \
+  --replicas=2 -n lynceus</pre>
       </div>
       <div class="callout say">
         <div class="callout-icon">💬</div>
-        <p><em>"With <code>replicas: 2</code> in every deployment, there is always at least one pod running when we kill one. Kubernetes detects the pod is gone and schedules a new one within seconds — that's self-healing."</em></p>
+        <p><em>"Three services run with <code>replicas: 2</code> — that means two pods each, for a total of 9 pods. Stateful services like RabbitMQ stay at 1 to avoid split-brain issues."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">10.6 — Watch all pods reach Running state (~90s)</div>
+      <div class="code-block">
+        <div class="code-label">bash — Terminal 4 <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>kubectl get pods -n lynceus -w</pre>
+      </div>
+      <p>Wait until all pods show <code>1/1 Running</code>. Spring Boot startup takes ~60–90 seconds (JVM warm-up + H2 schema init + RabbitMQ connection). The liveness probe has <code>initialDelaySeconds: 90</code> so pods won't be killed before they're ready.</p>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">10.7 — Self-healing demo: delete a pod</div>
+      <div class="code-block">
+        <div class="code-label">bash — Terminal 2 <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre><span class="comment"># List auth-service pods — copy one of the pod names</span>
+kubectl get pods -n lynceus -l app=auth-service
+
+<span class="comment"># Delete it (replace with actual pod name from above)</span>
+kubectl delete pod auth-service-XXXXX -n lynceus</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label">bash — Terminal 4 (watch) — expected output</div>
+        <pre>auth-service-XXXXX   1/1   Running    0   5m
+auth-service-XXXXX   1/1   Terminating  0   5m
+auth-service-YYYYY   0/1   Pending    0   0s
+auth-service-YYYYY   0/1   ContainerCreating  0   1s
+auth-service-YYYYY   1/1   Running    0   75s</pre>
+      </div>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"We deleted a pod — Kubernetes detected the desired replica count dropped to 1 and immediately scheduled a replacement. The second auth-service pod was always running, so there was zero downtime. That's self-healing: the system converges back to the declared state without any manual intervention."</em></p>
+      </div>
+    </div>
+
+    <div class="sub">
+      <div class="sub-title">10.8 — Prove zero downtime with port-forward + HTTP check</div>
+      <div class="code-block">
+        <div class="code-label">bash — port-forward NGINX gateway to :9090 <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre><span class="comment"># Background port-forward to NGINX gateway</span>
+kubectl port-forward svc/nginx-gateway 9090:80 -n lynceus &amp;
+
+<span class="comment"># Poll health every 3 seconds across the pod deletion event</span>
+for i in {1..5}; do
+  echo -n "t+${i}s: "
+  curl -s -o /dev/null -w "HTTP %{http_code}\n" http://localhost:9090/api/health
+  sleep 3
+done</pre>
+      </div>
+      <p>All 5 requests should return <code>HTTP 200</code> — including during and after the pod deletion — because the second replica absorbs traffic while the replacement starts.</p>
+      <div class="callout say">
+        <div class="callout-icon">💬</div>
+        <p><em>"Every single request returns HTTP 200 — even as a pod is being terminated and replaced. This is Kubernetes + replicas working together: Kubernetes keeps traffic flowing to healthy pods while rescheduling the failed one."</em></p>
       </div>
     </div>
 
