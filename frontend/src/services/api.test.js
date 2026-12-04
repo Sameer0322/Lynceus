@@ -93,13 +93,13 @@ describe('apiGetReleases', () => {
   it('returns array directly', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok([{ id: 1, name: 'v1' }])));
     const releases = await apiGetReleases();
-    expect(releases).toEqual([{ id: 1, name: 'v1' }]);
+    expect(releases).toEqual([{ id: 1, name: 'v1', note: '', pipelineCount: 0 }]);
   });
 
   it('unwraps data.value wrapper', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ value: [{ id: 2, name: 'v2' }] })));
     const releases = await apiGetReleases();
-    expect(releases).toEqual([{ id: 2, name: 'v2' }]);
+    expect(releases).toEqual([{ id: 2, name: 'v2', note: '', pipelineCount: 0 }]);
   });
 });
 

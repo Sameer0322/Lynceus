@@ -77,7 +77,9 @@ function TeamCard({ team, onSaved, onDeleted }) {
   );
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteErr, setDeleteErr] = useState('');
 
   const repos = (team.repos || []).map(r => typeof r === 'string' ? r : r.repo);
   const cnt = repos.length;
@@ -98,14 +100,14 @@ function TeamCard({ team, onSaved, onDeleted }) {
   }
 
   async function handleDelete() {
-    if (!confirm(`Delete team "${team.name}" and all ${cnt} repo association${cnt !== 1 ? 's' : ''}?`)) return;
-    setDeleting(true);
+    setDeleting(true); setDeleteErr('');
     try {
       await apiDeleteTeam(team.id);
       onDeleted();
     } catch (e) {
-      alert(`Failed to delete: ${e.message}`);
+      setDeleteErr(e.message || 'Failed to delete team.');
       setDeleting(false);
+      setDeleteConfirm(false);
     }
   }
 
@@ -119,11 +121,24 @@ function TeamCard({ team, onSaved, onDeleted }) {
             ? <button className="btn-icon" onClick={() => setEditing(false)}>Cancel</button>
             : <button className="btn-icon" onClick={() => setEditing(true)}>✏ Edit</button>
           }
-          <button className="btn-icon btn-danger-icon" onClick={handleDelete} disabled={deleting}>
-            {deleting ? <Spin /> : '🗑 Delete'}
-          </button>
+          {!deleteConfirm
+            ? (
+              <button className="btn-icon btn-danger-icon" onClick={() => setDeleteConfirm(true)} disabled={deleting}>
+                🗑 Delete
+              </button>
+            ) : (
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Delete "{team.name}"?</span>
+                <button className="btn-icon btn-danger-icon" onClick={handleDelete} disabled={deleting}>
+                  {deleting ? <Spin /> : 'Yes'}
+                </button>
+                <button className="btn-icon" onClick={() => { setDeleteConfirm(false); setDeleteErr(''); }}>No</button>
+              </span>
+            )
+          }
         </div>
       </div>
+      {deleteErr && <div className="form-error" style={{ display: 'block' }}>{deleteErr}</div>}
       {editing && (
         <div className="admin-team-edit">
           <div className="field">
@@ -154,10 +169,12 @@ function UsersSection() {
   const [newRole, setNewRole] = useState('viewer');
   const [formErr, setFormErr] = useState('');
   const [creating, setCreating] = useState(false);
-  const [resetTarget, setResetTarget] = useState(null); // username being reset
+  const [resetTarget, setResetTarget] = useState(null);
   const [resetPw, setResetPw] = useState('');
   const [resetErr, setResetErr] = useState('');
   const [resetting, setResetting] = useState(false);
+  const [deleteConfirmFor, setDeleteConfirmFor] = useState(null);
+  const [deleteErr, setDeleteErr] = useState('');
 
   useEffect(() => { loadUsers(); }, []);
 
@@ -168,33 +185,42 @@ function UsersSection() {
     finally { setLoading(false); }
   }
 
+  function openForm() {
+    setShowForm(true);
+    setNewUsername(''); setNewPassword(''); setNewRole('viewer'); setFormErr('');
+  }
+
+  function closeForm() {
+    setShowForm(false);
+    setNewUsername(''); setNewPassword(''); setNewRole('viewer'); setFormErr('');
+  }
+
   async function handleCreate() {
     if (!newUsername.trim()) { setFormErr('Username is required.'); return; }
-    if (newPassword.length < 6) { setFormErr('Password must be at least 6 characters.'); return; }
+    if (newPassword.length < 8) { setFormErr('Password must be at least 8 characters.'); return; }
     setFormErr(''); setCreating(true);
     try {
       await apiCreateUser(newUsername.trim(), newPassword, newRole);
-      setNewUsername(''); setNewPassword(''); setNewRole('viewer'); setShowForm(false);
-      loadUsers();
+      closeForm();
+      await loadUsers();
     } catch (e) { setFormErr(e.message || 'Failed to create user.'); }
     finally { setCreating(false); }
   }
 
   async function handleDelete(username) {
-    if (!confirm(`Delete user "${username}"?`)) return;
-    try { await apiDeleteUser(username); loadUsers(); }
-    catch (e) { alert(e.message || 'Failed to delete user.'); }
+    setDeleteErr('');
+    try { await apiDeleteUser(username); setDeleteConfirmFor(null); loadUsers(); }
+    catch (e) { setDeleteErr(e.message || 'Failed to delete user.'); setDeleteConfirmFor(null); }
   }
 
   async function handleRoleToggle(username, currentRole) {
     const next = currentRole === 'admin' ? 'viewer' : 'admin';
-    if (!confirm(`Change role of "${username}" to ${next}?`)) return;
     try { await apiChangeUserRole(username, next); loadUsers(); }
-    catch (e) { alert(e.message || 'Failed to change role.'); }
+    catch (e) { setErr(e.message || 'Failed to change role.'); }
   }
 
   async function handleResetPw() {
-    if (resetPw.length < 6) { setResetErr('Password must be at least 6 characters.'); return; }
+    if (resetPw.length < 8) { setResetErr('Password must be at least 8 characters.'); return; }
     setResetErr(''); setResetting(true);
     try { await apiResetUserPassword(resetTarget, resetPw); setResetTarget(null); setResetPw(''); }
     catch (e) { setResetErr(e.message || 'Failed to reset password.'); }
@@ -205,7 +231,9 @@ function UsersSection() {
     <>
       <div className="admin-section-title" style={{ marginTop: 20 }}>
         Users
-        <button className="btn-icon" style={{ marginLeft: 'auto' }} onClick={() => setShowForm(v => !v)}>+ New User</button>
+        <button className="btn-icon" style={{ marginLeft: 'auto' }} onClick={showForm ? closeForm : openForm}>
+          {showForm ? 'Cancel' : '+ New User'}
+        </button>
       </div>
 
       {showForm && (
@@ -216,7 +244,7 @@ function UsersSection() {
               onChange={e => setNewUsername(e.target.value)} autoFocus />
           </div>
           <div className="field">
-            <label>Password (min 6 chars)</label>
+            <label>Password (min 8 characters)</label>
             <input className="finput" type="password" placeholder="••••••••" value={newPassword}
               onChange={e => setNewPassword(e.target.value)} />
           </div>
@@ -229,11 +257,18 @@ function UsersSection() {
             </select>
           </div>
           {formErr && <div className="form-error" style={{ display: 'block' }}>{formErr}</div>}
-          <button className="btn-save" onClick={handleCreate} disabled={creating}>
-            {creating ? 'Creating…' : 'Create User'}
-          </button>
+          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+            <button className="btn-save" onClick={handleCreate} disabled={creating}>
+              {creating ? 'Creating…' : 'Create User'}
+            </button>
+            <button className="btn-icon" type="button" onClick={closeForm} disabled={creating}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
+
+      {deleteErr && <div className="form-error" style={{ display: 'block', marginTop: 4 }}>{deleteErr}</div>}
 
       {loading ? <div style={{ padding: '8px 0' }}><Spin size="sm" /></div>
         : err ? <div className="rg-empty" style={{ color: 'var(--failure)' }}>{err}</div>
@@ -258,14 +293,25 @@ function UsersSection() {
                     </button>
                     <button className="btn-icon" onClick={() => { setResetTarget(u.username); setResetPw(''); setResetErr(''); }}
                       title="Reset password">🔑 Reset pw</button>
-                    <button className="btn-icon btn-danger-icon" onClick={() => handleDelete(u.username)}
-                      title="Delete user">🗑 Delete</button>
+                    {deleteConfirmFor !== u.username
+                      ? (
+                        <button className="btn-icon btn-danger-icon"
+                          onClick={() => { setDeleteConfirmFor(u.username); setDeleteErr(''); }}
+                          title="Delete user">🗑 Delete</button>
+                      ) : (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Delete?</span>
+                          <button className="btn-icon btn-danger-icon" onClick={() => handleDelete(u.username)}>Yes</button>
+                          <button className="btn-icon" onClick={() => setDeleteConfirmFor(null)}>No</button>
+                        </span>
+                      )
+                    }
                   </div>
                 </div>
                 {resetTarget === u.username && (
                   <div className="admin-team-edit">
                     <div className="field">
-                      <label>New password (min 6 chars)</label>
+                      <label>New password (min 8 characters)</label>
                       <input className="finput" type="password" placeholder="••••••••"
                         value={resetPw} onChange={e => setResetPw(e.target.value)} autoFocus />
                     </div>
@@ -346,8 +392,9 @@ export default function AdminPanel({ open, onClose, onChangePassword }) {
       <div className="modal modal-wide">
         <div className="admin-header">
           <span className="modal-title">Admin Panel</span>
-          <button className="admin-close" onClick={onClose} title="Close">✕</button>
+          <button className="admin-close" style={{ marginLeft: 'auto' }} onClick={onClose} title="Close">✕</button>
         </div>
+        <div className="admin-panel-body">
         <div className="admin-rate-limit-section">
           <div className="admin-section-title">
             GitHub API Rate Limit
@@ -363,6 +410,12 @@ export default function AdminPanel({ open, onClose, onChangePassword }) {
           <div className="rg-empty" style={{ color: 'var(--failure)' }}>{err}</div>
         ) : (
           <>
+            <div className="admin-section-title">
+              Teams
+              <button className="btn-icon" style={{ marginLeft: 'auto' }} onClick={() => setShowNewForm(v => !v)}>
+                {showNewForm ? 'Cancel' : '+ New Team'}
+              </button>
+            </div>
             <div className="admin-team-list">
               {teams.length === 0
                 ? <div className="rg-empty">No teams yet.</div>
@@ -375,10 +428,6 @@ export default function AdminPanel({ open, onClose, onChangePassword }) {
                   />
                 ))
               }
-            </div>
-            <div className="admin-section-title">
-              New Team
-              <button className="btn-icon" style={{ marginLeft: 'auto' }} onClick={() => setShowNewForm(v => !v)}>+ New Team</button>
             </div>
             {showNewForm && (
               <div className="admin-form">
@@ -403,15 +452,21 @@ export default function AdminPanel({ open, onClose, onChangePassword }) {
                   />
                 </div>
                 {newErr && <div className="form-error" style={{ display: 'block' }}>{newErr}</div>}
-                <button className="btn-save" onClick={handleCreate} disabled={creating}>
-                  {creating ? 'Creating…' : 'Create Team'}
-                </button>
+                <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                  <button className="btn-save" onClick={handleCreate} disabled={creating}>
+                    {creating ? 'Creating…' : 'Create Team'}
+                  </button>
+                  <button className="btn-icon" type="button" onClick={() => setShowNewForm(false)} disabled={creating}>
+                    Cancel
+                  </button>
+                </div>
               </div>
             )}
 
             <UsersSection />
           </>
         )}
+        </div>
       </div>
     </div>
   );

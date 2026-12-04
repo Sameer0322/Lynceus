@@ -15,7 +15,9 @@ metadata:
   name: team-config
   namespace: lynceus
 spec:
-  replicas: 1
+  replicas: 2
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: team-config
@@ -26,7 +28,7 @@ spec:
     spec:
       containers:
         - name: team-config
-          image: smriddhijain/team-config:1.0.0
+          image: lynceus/team-config:1.0.0
           ports:
             - containerPort: 8082
           env:
@@ -36,32 +38,34 @@ spec:
                   name: lynceus-secrets
                   key: JWT_SECRET
             - name: DB_URL
-              value: "jdbc:h2:file:/data/db/teamconfig;DB_CLOSE_DELAY=-1;AUTO_SERVER=FALSE"
+              value: "jdbc:h2:mem:teamconfig;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
             - name: DB_DRIVER
               value: org.h2.Driver
             - name: DB_USER
               value: sa
             - name: DB_PASS
               value: ""
-          volumeMounts:
-            - name: db-storage
-              mountPath: /data/db
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           livenessProbe:
             httpGet:
               path: /api/health
               port: 8082
-            initialDelaySeconds: 30
+            initialDelaySeconds: 90
             periodSeconds: 10
+            failureThreshold: 5
           readinessProbe:
             httpGet:
               path: /api/health
               port: 8082
-            initialDelaySeconds: 20
+            initialDelaySeconds: 60
             periodSeconds: 5
-      volumes:
-        - name: db-storage
-          persistentVolumeClaim:
-            claimName: team-config-db
+            failureThreshold: 5
 ---
 apiVersion: v1
 kind: Service

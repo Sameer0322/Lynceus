@@ -16,6 +16,8 @@ metadata:
   namespace: lynceus
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: rabbitmq
@@ -42,15 +44,17 @@ spec:
             - name: rabbitmq-data
               mountPath: /var/lib/rabbitmq
           livenessProbe:
-            exec:
-              command: ["rabbitmq-diagnostics", "ping"]
-            initialDelaySeconds: 30
+            tcpSocket:
+              port: 5672
+            initialDelaySeconds: 60
             periodSeconds: 10
+            failureThreshold: 5
           readinessProbe:
-            exec:
-              command: ["rabbitmq-diagnostics", "ping"]
-            initialDelaySeconds: 15
+            tcpSocket:
+              port: 5672
+            initialDelaySeconds: 30
             periodSeconds: 5
+            failureThreshold: 5
       volumes:
         - name: rabbitmq-data
           persistentVolumeClaim:

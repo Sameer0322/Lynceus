@@ -111,6 +111,7 @@ function GroupList({ groups, auth, onSelect, onNewGroup, onDeleteGroup, loading,
 }
 
 function GroupDetail({ group, auth, onBack }) {
+  const { dispatch } = useApp();
   const [pipelines, setPipelines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
@@ -147,6 +148,7 @@ function GroupDetail({ group, auth, onBack }) {
     try {
       const p = await apiGetReleasePipelines(group.id);
       setPipelines(p);
+      dispatch({ type: 'SYNC_RELEASE_GROUP_COUNT', id: group.id, count: p.length });
     } catch (e) {
       setErr(e.message || 'Failed to load pipelines.');
     } finally {
@@ -158,7 +160,11 @@ function GroupDetail({ group, auth, onBack }) {
     if (!confirm('Remove this pipeline from the group?')) return;
     try {
       await apiRemovePipeline(group.id, pipelineId);
-      setPipelines(prev => prev.filter(p => p.id !== pipelineId));
+      setPipelines(prev => {
+        const next = prev.filter(p => p.id !== pipelineId);
+        dispatch({ type: 'SYNC_RELEASE_GROUP_COUNT', id: group.id, count: next.length });
+        return next;
+      });
     } catch (e) {
       alert(`Failed to remove: ${e.message}`);
     }

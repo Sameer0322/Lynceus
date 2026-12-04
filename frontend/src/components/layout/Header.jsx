@@ -3,11 +3,37 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
 import { stCls, ago } from '../../utils.js';
 
+const BRAND_FRAMES = [
+  { text: 'Lynceus',      font: '"Cinzel Decorative", serif' },
+  { text: 'Λυγκεύς',     font: '"Philosopher", serif' },
+  { text: 'Lynceus',      font: '"Grenze Gotisch", serif' },
+  { text: 'リュンケウス',  font: 'serif' },
+  { text: 'Lynceus',      font: '"Caesar Dressing", serif' },
+  { text: 'لينكيوس',     font: 'serif' },
+  { text: 'Lynceus',      font: '"Uncial Antiqua", serif' },
+  { text: 'Линкей',       font: '"Philosopher", serif' },
+  { text: '林克乌斯',     font: 'serif' },
+  { text: 'Lynceus',      font: '"Cinzel", serif' },
+];
+
 export default function Header({ onNavigateHome, onNavigateReleases, onRefresh, onAdminOpen, onChangePwOpen, onLogout, onToggleTheme }) {
   const { state, dispatch } = useApp();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [lastRefresh] = useState(new Date());
   const dropdownRef = useRef(null);
+  const [brandFrame, setBrandFrame] = useState(0);
+  const [brandFading, setBrandFading] = useState(false);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setBrandFading(true);
+      setTimeout(() => {
+        setBrandFrame(f => (f + 1) % BRAND_FRAMES.length);
+        setBrandFading(false);
+      }, 400);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     function handleClick(e) {
@@ -40,8 +66,13 @@ export default function Header({ onNavigateHome, onNavigateReleases, onRefresh, 
 
   return (
     <header className="header">
-      <span className="header-title header-home-link" onClick={onNavigateHome} title="Go to home">
-        lynceus
+      <span
+        className={`header-title header-home-link brand-animate${brandFading ? ' brand-fading' : ''}`}
+        style={{ fontFamily: BRAND_FRAMES[brandFrame].font }}
+        onClick={onNavigateHome}
+        title="Go to home"
+      >
+        {BRAND_FRAMES[brandFrame].text}
       </span>
       <div className="header-divider" />
       <div className="header-stats">

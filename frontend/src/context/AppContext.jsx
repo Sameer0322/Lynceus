@@ -49,6 +49,13 @@ function reducer(state, action) {
       );
       return { ...state, releaseGroups: groups };
     }
+    case 'SYNC_RELEASE_GROUP_COUNT':
+      return {
+        ...state,
+        releaseGroups: state.releaseGroups.map(g =>
+          g.id === action.id ? { ...g, pipelineCount: action.count } : g
+        ),
+      };
     case 'SET_RUN_GROUP_MAP':
       return { ...state, runGroupMap: action.payload };
     case 'UPDATE_RUN_GROUP':
