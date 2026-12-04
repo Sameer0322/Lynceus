@@ -1,0 +1,29 @@
+# Demo override — adds mock-github-api and points pipeline-ingestion at it.
+# Usage: docker compose -f docker-compose.yml -f Demo/docker-compose.demo.yml up --build
+# (run from the project root)
+version: "3.9"
+
+services:
+  mock-github-api:
+    image: mock-github-api:demo
+    build:
+      context: Demo/mock-github-api
+    container_name: mock-github-api
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/rate_limit"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - lynceus-net
+
+  pipeline-ingestion:
+    environment:
+      GITHUB_TOKEN: "demo-token"
+      GITHUB_API_URL: "http://mock-github-api:3000"
+    depends_on:
+      mock-github-api:
+        condition: service_healthy
