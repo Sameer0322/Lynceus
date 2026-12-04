@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lynceus — Scalable Services Assignment 2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #1a1a2e;
+    background: #f5f7fa;
+  }
+
+  /* ── Page wrapper ── */
+  .page {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 60px 72px;
+    box-shadow: 0 2px 32px rgba(0,0,0,.08);
+    min-height: 100vh;
+  }
+
+  /* ── Cover ── */
+  .cover {
+    text-align: center;
+    padding: 40px 0 56px;
+    border-bottom: 3px solid #e2e8f0;
+    margin-bottom: 56px;
+  }
+  .cover .inst {
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 8px;
+  }
+  .cover .course {
+    font-size: 14px;
+    color: #475569;
+    margin-bottom: 28px;
+  }
+  .cover h1 {
+    font-size: 30px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 10px;
+  }
+  .cover .subtitle {
+    font-size: 17px;
+    color: #334155;
+    margin-bottom: 32px;
+  }
+  .cover .meta {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .cover .meta-item {
+    text-align: center;
+  }
+  .cover .meta-item .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+  }
+  .cover .meta-item .value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .cover .badge {
+    display: inline-block;
+    margin-top: 28px;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+  .cover .badge.principle { background: #eff6ff; color: #1d4ed8; }
+
+  /* ── TOC ── */
+  .toc {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 28px 36px;
+    margin-bottom: 52px;
+  }
+  .toc h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #64748b;
+    margin-bottom: 14px;
+  }
+  .toc ol {
+    padding-left: 20px;
+  }
+  .toc li {
+    margin: 5px 0;
+    color: #334155;
+  }
+  .toc a { color: #2563eb; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* ── Sections ── */
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 52px 0 18px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 32px 0 12px;
+  }
+  h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #334155;
+    margin: 24px 0 8px;
+  }
+  p { margin-bottom: 14px; }
+  ul, ol { margin: 0 0 14px 24px; }
+  li { margin: 5px 0; }
+
+  /* ── Principle block ── */
+  .principle-block {
+    background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+    border-left: 4px solid #2563eb;
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 20px 0;
+  }
+  .principle-block .label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #2563eb;
+    margin-bottom: 8px;
+  }
+  .principle-block p { margin-bottom: 6px; }
+
+  /* ── Diagram ── */
+  .diagram {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: 'Cascadia Code', 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    padding: 24px 28px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 16px 0 24px;
+  }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0 28px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  thead { background: #f1f5f9; }
+  thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 700;
+    color: #334155;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  tbody td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #374151;
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f8fafc; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.async { background: #fef3c7; color: #92400e; }
+  .tag.sync  { background: #d1fae5; color: #065f46; }
+  .tag.rest  { background: #ede9fe; color: #4c1d95; }
+  .tag.amqp  { background: #fff7ed; color: #9a3412; }
+
+  /* ── Code ── */
+  pre, code {
+    font-family: 'Cascadia Code', 'JetBrains Mono', 'Courier New', monospace;
+  }
+  pre {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    margin: 10px 0 20px;
+    color: #1e293b;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #be185d;
+  }
+
+  /* ── Decision boxes ── */
+  .decision {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px 24px 16px;
+    margin: 24px 0;
+  }
+  .decision .decision-num {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #7c3aed;
+    margin-bottom: 4px;
+  }
+  .decision h4 {
+    margin-top: 0;
+    font-size: 15px;
+    color: #1e293b;
+  }
+  .decision .context-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #94a3b8;
+    margin: 14px 0 4px;
+  }
+
+  /* ── Before/After table ── */
+  .before-after thead { background: #f1f5f9; }
+  .before-after .col-without { background: #fff5f5; }
+  .before-after .col-with    { background: #f0fdf4; }
+  .before-after .col-without th { color: #991b1b; }
+  .before-after .col-with    th { color: #166534; }
+
+  /* ── Failure steps ── */
+  .steps ol { counter-reset: step; padding-left: 0; list-style: none; }
+  .steps li {
+    counter-increment: step;
+    padding: 10px 14px 10px 48px;
+    margin: 6px 0;
+    border-radius: 6px;
+    background: #f8fafc;
+    border-left: 3px solid #e2e8f0;
+    position: relative;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 14px;
+    top: 10px;
+    width: 22px;
+    height: 22px;
+    background: #2563eb;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Callout ── */
+  .callout {
+    display: flex;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin: 20px 0;
+    align-items: flex-start;
+  }
+  .callout.info { background: #eff6ff; border: 1px solid #bfdbfe; }
+  .callout.warn { background: #fffbeb; border: 1px solid #fde68a; }
+  .callout .icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .callout p { margin-bottom: 0; color: #1e3a5f; font-size: 14px; }
+
+  /* ── Conclusion ── */
+  .conclusion {
+    background: linear-gradient(135deg, #f8fafc 0%, #f0fdf4 100%);
+    border-radius: 10px;
+    padding: 28px 32px;
+    margin-top: 20px;
+  }
+  .conclusion p { margin-bottom: 12px; }
+  .conclusion p:last-child { margin-bottom: 0; }
+
+  /* ── Marks table ── */
+  .marks-table tfoot td {
+    font-weight: 700;
+    background: #f1f5f9;
+    border-top: 2px solid #e2e8f0;
+  }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: #94a3b8;
+    text-align: center;
+  }
+
+  @media print {
+    body { background: #fff; }
+    .page { box-shadow: none; padding: 20px 36px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Cover ── -->
+  <div class="cover">
+    <div class="inst">Birla Institute of Technology &amp; Science, Pilani</div>
+    <div class="course">Work Integrated Learning Programme &nbsp;·&nbsp; Scalable Services &nbsp;·&nbsp; Assignment 2</div>
+    <h1>Lynceus</h1>
+    <div class="subtitle">CI/CD Pipeline Analytics &amp; Governance Platform</div>
+    <div class="meta">
+      <div class="meta-item"><div class="label">Domain</div><div class="value">Software Engineering Observability</div></div>
+      <div class="meta-item"><div class="label">Services</div><div class="value">4 Microservices</div></div>
+      <div class="meta-item"><div class="label">Deadline</div><div class="value">5 December 2026</div></div>
+    </div>
+    <div>
+      <span class="badge principle">Core Principle: Loose Coupling via Asynchronous Messaging</span>
+    </div>
+  </div>
+
+  <!-- ── TOC ── -->
+  <div class="toc">
+    <h3>Table of Contents</h3>
+    <ol>
+      <li><a href="#s1">Domain and Objectives</a></li>
+      <li><a href="#s2">Core Principle</a></li>
+      <li><a href="#s3">Architecture — Diagram, Service Table, Communication Table</a></li>
+      <li><a href="#s4">Architecture Decisions</a></li>
+      <li><a href="#s5">Docker — Dockerfiles, Compose, Registry, Before/After</a></li>
+      <li><a href="#s6">Kubernetes Deployment</a></li>
+      <li><a href="#s7">Failure Demonstration</a></li>
+      <li><a href="#s8">Conclusion</a></li>
+    </ol>
+  </div>
+
+  <!-- ── 1. Domain ── -->
+  <h2 id="s1">1. Domain and Objectives</h2>
+  <p><strong>Domain:</strong> Software engineering observability — specifically, tracking, grouping, and governing CI/CD pipeline runs across multiple GitHub repositories.</p>
+  <p><strong>Problem:</strong> Engineering teams that own many repositories need a central view of build health and release readiness, but GitHub's native UI gives only per-repo visibility. A team lead cannot answer "which repos failed in the last hour?" or "which repos belong to this sprint's release group?" without manual cross-repo navigation.</p>
+  <p><strong>Objectives:</strong></p>
+  <ul>
+    <li>Ingest GitHub Actions workflow-run events in real time without coupling the data-collection path to any storage concern.</li>
+    <li>Allow teams to define logical groupings (teams, repos, release groups) that persist independently of the GitHub API.</li>
+    <li>Provide a JWT-secured dashboard that aggregates metrics across release groups and shows ingestion health.</li>
+    <li>Demonstrate fault tolerance: the dashboard must remain partially functional even when the metrics backend is unreachable.</li>
+    <li>Package and deploy the entire platform reproducibly using Docker and Kubernetes.</li>
+  </ul>
+
+  <!-- ── 2. Principle ── -->
+  <h2 id="s2">2. Core Principle</h2>
+  <div class="principle-block">
+    <div class="label">Principle</div>
+    <p><strong>Loose Coupling through Asynchronous Messaging</strong></p>
+    <p><strong>Why it matters:</strong> GitHub webhook delivery is bursty — a single merge can trigger dozens of workflow runs. A synchronous, point-to-point call from the ingestion service to the metrics store would create a hard dependency: if the metrics database is overloaded or down during a push event, runs are lost. A message queue decouples the ingest rate from the processing rate, letting each service scale independently.</p>
+    <p><strong>Where implemented:</strong> The Pipeline Ingestion Service publishes a <code>RunDiscoveredEvent</code> message to a RabbitMQ exchange (<code>run-events</code>) whenever it proxies a workflow-run result from GitHub. The Build Metrics Service subscribes to this queue and persists the event to its own H2 store asynchronously.</p>
+    <p><strong>How demonstrated:</strong> Stopping the Build Metrics container while sending GitHub proxy requests through the ingestion service does not cause 5xx errors on the ingestion side. Messages queue in RabbitMQ; when Build Metrics restarts, it drains the backlog automatically.</p>
+  </div>
+
+  <!-- ── 3. Architecture ── -->
+  <h2 id="s3">3. Architecture</h2>
+
+  <h3>3.1 Architecture Diagram</h3>
+  <div class="diagram">
+<pre style="background:transparent;border:none;padding:0;color:#e2e8f0;margin:0;">
+                   ┌──────────────────────────────────────────────────────┐
+                   │                  NGINX API Gateway                   │
+                   │                     (port 80)                        │
+                   │  /api/auth/    →  auth-service:8084                  │
+                   │  /api/github/  →  pipeline-ingestion:8081            │
+                   │  /api/teams    →  team-config:8082                   │
+                   │  /api/releases,/api/metrics → build-metrics:8083     │
+                   └────────────────────┬─────────────────────────────────┘
+                                        │ HTTP (reverse-proxy)
+          ┌─────────────────────────────┼──────────────────────────────────┐
+          │                             │                                  │
+   ┌──────▼──────┐               ┌──────▼──────┐                 ┌────────▼─────┐
+   │ auth-service│               │ team-config  │                 │ pipeline-    │
+   │   :8084     │               │   :8082      │                 │ ingestion    │
+   │ H2 (users,  │               │ H2 (teams,   │                 │   :8081      │
+   │  audit log) │               │  repos)      │                 │ GithubCache  │
+   └──────┬──────┘               └─────────────-┘                 └───────┬──────┘
+          │ REST (sync)                                                    │ AMQP publish
+          │ + circuit-breaker                                              │  run-events
+          │                                                       ┌────────▼──────┐
+   ┌──────▼──────┐  ◄──── AMQP consume run-events ───────────────│   RabbitMQ    │
+   │ build-metrics│                                               │  :5672/15672  │
+   │   :8083     │                                               └───────────────┘
+   │ H2 (releases,│
+   │  ingestion   │
+   │  log)        │
+   └─────────────┘</pre>
+  </div>
+
+  <h3>3.2 Service Table</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Service</th>
+          <th>Responsibility</th>
+          <th>Tech Stack</th>
+          <th>Own Data Store</th>
+          <th>Key Endpoints</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><strong>pipeline-ingestion</strong><br><small>:8081</small></td>
+          <td>Proxy GitHub API calls; publish <code>RunDiscoveredEvent</code> messages to RabbitMQ on each run discovered</td>
+          <td>Spring Boot 3, Java 21, Spring AMQP</td>
+          <td>None — stateless proxy with in-memory TTL cache</td>
+          <td><code>GET /api/github/**</code><br><code>GET /api/health</code></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><strong>team-config</strong><br><small>:8082</small></td>
+          <td>Manage teams and their associated repository lists; JWT-secured write operations</td>
+          <td>Spring Boot 3, Java 21, Spring Security, JDBC</td>
+          <td>H2 in-memory <code>teamconfig</code></td>
+          <td><code>GET/POST /api/teams</code><br><code>PUT/DELETE /api/teams/{id}</code><br><code>POST/DELETE /api/teams/{id}/repos</code><br><code>GET /api/health</code></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><strong>build-metrics</strong><br><small>:8083</small></td>
+          <td>Consume pipeline run events from RabbitMQ; persist ingestion log; manage release groups; expose metrics summary</td>
+          <td>Spring Boot 3, Java 21, Spring AMQP, Spring Security, JDBC</td>
+          <td>H2 in-memory <code>buildmetrics</code></td>
+          <td><code>GET/POST /api/releases</code><br><code>GET/POST/DELETE /api/releases/{id}/pipelines</code><br><code>GET /api/metrics/summary</code><br><code>GET /api/health</code></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><strong>auth-service</strong><br><small>:8084</small></td>
+          <td>Issue and validate JWT tokens; manage users and roles; pull metrics summary with circuit-breaker fallback</td>
+          <td>Spring Boot 3, Java 21, Resilience4j, Spring Security, JDBC</td>
+          <td>H2 in-memory <code>authservice</code></td>
+          <td><code>POST /api/auth/login</code><br><code>POST /api/auth/refresh</code><br><code>GET /api/auth/me</code><br><code>GET/POST/DELETE /api/auth/users</code><br><code>GET /api/health</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.3 Communication Table</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>From → To</th>
+          <th>Protocol</th>
+          <th>Style</th>
+          <th>Justification</th>
+          <th>Behaviour on Failure</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Client → NGINX</td>
+          <td><span class="tag rest">REST</span></td>
+          <td><span class="tag sync">Sync</span></td>
+          <td>Standard browser-to-gateway pattern; clients need an immediate HTTP response</td>
+          <td>502/504 returned to client</td>
+        </tr>
+        <tr>
+          <td>NGINX → any service</td>
+          <td><span class="tag rest">HTTP proxy</span></td>
+          <td><span class="tag sync">Sync</span></td>
+          <td>NGINX is a pass-through; must forward the response in the same HTTP connection</td>
+          <td>Upstream timeout → 502 to client</td>
+        </tr>
+        <tr>
+          <td><strong>pipeline-ingestion → RabbitMQ</strong></td>
+          <td><span class="tag amqp">AMQP publish</span></td>
+          <td><span class="tag async">Async</span></td>
+          <td>The ingestion service does not need confirmation that the metric was stored; decouples burst ingest rate from storage speed; publisher continues even if consumer is down</td>
+          <td>Message published to <code>run-events</code> exchange; if RabbitMQ is unreachable the proxy still responds — only the metric event is dropped</td>
+        </tr>
+        <tr>
+          <td><strong>RabbitMQ → build-metrics</strong></td>
+          <td><span class="tag amqp">AMQP consume</span></td>
+          <td><span class="tag async">Async</span></td>
+          <td>Build Metrics processes events at its own pace; messages are durably queued during transient consumer failures</td>
+          <td>Consumer auto-reconnects; messages wait in queue until Build Metrics is healthy</td>
+        </tr>
+        <tr>
+          <td><strong>auth-service → build-metrics</strong></td>
+          <td><span class="tag rest">REST + circuit-breaker</span></td>
+          <td><span class="tag sync">Sync (w/ fallback)</span></td>
+          <td>Auth dashboard needs metrics summary immediately for display; wrapped in Resilience4j circuit breaker so auth login is never blocked by a metrics outage</td>
+          <td>Breaker opens after ≥ 50 % failures (window = 5); fallback returns <code>{"healthy": false}</code>; auth login path unaffected</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.4 Architectural Components Used</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Component</th><th>Tool Used</th><th>What Is Shown</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>API Gateway</strong></td>
+          <td>NGINX</td>
+          <td>Single entry point on port 80 routing path prefixes to the correct backend service; health check endpoints exposed per-service through path rewrites</td>
+        </tr>
+        <tr>
+          <td><strong>Message Queue</strong></td>
+          <td>RabbitMQ 3.13</td>
+          <td>Pipeline Ingestion publishes <code>RunDiscoveredEvent</code> to <code>run-events</code> exchange; Build Metrics consumes and persists each event; RabbitMQ management UI shows queue depth in real time</td>
+        </tr>
+        <tr>
+          <td><strong>Circuit Breaker</strong></td>
+          <td>Resilience4j</td>
+          <td>Configured on <code>auth-service → build-metrics</code> call; threshold 50 %, window 5, open-state wait 10 s, half-open probes 2; fallback activated when Build Metrics is down</td>
+        </tr>
+        <tr>
+          <td><strong>Service Registry</strong></td>
+          <td>Kubernetes DNS</td>
+          <td>Each Kubernetes <code>Service</code> registers a DNS name (<code>build-metrics.lynceus.svc.cluster.local</code>); containers resolve each other by short name without hard-coded IPs</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 4. Decisions ── -->
+  <h2 id="s4">4. Architecture Decisions</h2>
+
+  <div class="decision">
+    <div class="decision-num">Decision 1</div>
+    <h4>RabbitMQ over direct REST for pipeline event delivery</h4>
+    <div class="context-label">Context</div>
+    <p>The ingestion service proxies GitHub API responses and must notify the metrics service whenever a new workflow run is discovered.</p>
+    <div class="context-label">Options Considered</div>
+    <ul>
+      <li><strong>Option A — Synchronous REST call:</strong> Simple, but couples ingestion availability to metrics availability. Any slowness in metrics storage would delay GitHub proxy responses seen by the frontend.</li>
+      <li><strong>Option B — Asynchronous AMQP via RabbitMQ:</strong> Ingestion publishes fire-and-forget; metrics consumes at its own pace.</li>
+    </ul>
+    <div class="context-label">Decision</div>
+    <p><strong>Option B chosen.</strong> The ingestion path is on the hot path of the UI's data refresh loop. Keeping it synchronous would propagate any metrics-storage latency spike to every user browsing pipeline data. RabbitMQ's management UI also gives visibility into queue depth and consumer lag at no extra code cost.</p>
+    <div class="context-label">Trade-off Accepted</div>
+    <p>The metrics store is eventually consistent; a just-ingested run may not appear in the summary for a few hundred milliseconds. Acceptable for an analytics use case.</p>
+  </div>
+
+  <div class="decision">
+    <div class="decision-num">Decision 2</div>
+    <h4>Resilience4j circuit breaker on auth-service → build-metrics</h4>
+    <div class="context-label">Context</div>
+    <p>The <code>/api/auth/me</code> and dashboard endpoints on the auth service optionally fetch a metrics summary from build-metrics to display alongside user info. If Build Metrics goes down, auth login must still work.</p>
+    <div class="context-label">Options Considered</div>
+    <ul>
+      <li><strong>Option A — No fallback:</strong> Auth service propagates the error; login fails when metrics is down — unacceptable.</li>
+      <li><strong>Option B — Try-catch with timeout:</strong> Simple, but no automatic recovery probing and no visibility into the failure rate.</li>
+      <li><strong>Option C — Resilience4j circuit breaker:</strong> Configured <code>metricsService</code> instance with sliding window of 5 calls, 50 % failure threshold, 10 s open-state wait, 2 half-open probe calls. Falls back to <code>{"healthy": false}</code>.</li>
+    </ul>
+    <div class="context-label">Decision</div>
+    <p><strong>Option C chosen.</strong> Provides automatic recovery probing, a clean fallback contract, and health indicator integration out of the box.</p>
+    <pre>resilience4j:
+  circuitbreaker:
+    instances:
+      metricsService:
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+        registerHealthIndicator: true</pre>
+  </div>
+
+  <div class="decision">
+    <div class="decision-num">Decision 3</div>
+    <h4>Database-per-service using isolated H2 instances</h4>
+    <div class="context-label">Context</div>
+    <p>Each service needs a relational store. For a production deployment, PostgreSQL or MySQL would be used. For the assignment scope, H2 in-memory was chosen.</p>
+    <div class="context-label">Decision</div>
+    <p>Each service has its own named H2 database (<code>authservice</code>, <code>teamconfig</code>, <code>buildmetrics</code>) connected via <code>DB_URL</code> environment variable. This preserves the database-per-service pattern required by microservices architecture — no service queries another's tables. Switching to a real database requires only changing <code>DB_URL</code>, <code>DB_DRIVER</code>, and credentials via ConfigMap/Secret in Kubernetes; no code changes.</p>
+    <div class="context-label">Trade-off Accepted</div>
+    <p>Data is lost on container restart. This is a known limitation of the demo setup and is called out in the README. The Kubernetes deployment section shows how persistent volumes can be added when needed.</p>
+  </div>
+
+  <!-- ── 5. Docker ── -->
+  <h2 id="s5">5. Docker</h2>
+
+  <h3>5.1 Dockerfiles</h3>
+  <p>All four application services use an identical, minimal Dockerfile pattern:</p>
+  <pre>FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY target/&lt;service&gt;.jar app.jar
+EXPOSE &lt;port&gt;
+ENTRYPOINT ["java", "-jar", "app.jar"]</pre>
+
+  <p><strong>Base image justification — <code>eclipse-temurin:21-jre-alpine</code>:</strong></p>
+  <p><code>eclipse-temurin</code> is Adoptium's (Eclipse Foundation) official Java distribution — the community successor to AdoptOpenJDK, regularly patched and widely used in production. The <code>-jre-alpine</code> suffix means only the Java Runtime Environment (not the full JDK) is included, on top of Alpine Linux (~5 MB base). The resulting image is ~170 MB versus ~400 MB for a Debian-based JDK image. Alpine was chosen over <code>distroless</code> for this project because Alpine's package manager (<code>apk</code>) makes it straightforward to add debugging tools (e.g., <code>curl</code> for liveness probe testing) during development without changing the Dockerfile significantly.</p>
+
+  <div class="callout info">
+    <div class="icon">ℹ️</div>
+    <p>Maven builds are run on the host (or in CI) and the fat JAR is <code>COPY</code>-ed in. This keeps the Dockerfile simple and avoids downloading Maven dependencies inside every Docker build. For CI/CD, a multi-stage Dockerfile could add a <code>FROM maven:3.9-eclipse-temurin-21-alpine AS build</code> stage to make the image fully self-contained — a production hardening option.</p>
+  </div>
+
+  <h3>5.2 Docker Compose</h3>
+  <p><code>docker compose up --build</code> starts the complete application stack. Key design properties:</p>
+  <ul>
+    <li><strong>Health-based start order:</strong> <code>pipeline-ingestion</code> and <code>build-metrics</code> wait for RabbitMQ's <code>service_healthy</code> condition before starting, preventing AMQP connection failures on startup.</li>
+    <li><strong>Named service references:</strong> Containers resolve each other by service name (<code>rabbitmq</code>, <code>build-metrics</code>) rather than IP addresses, matching how Kubernetes DNS works in production.</li>
+    <li><strong>Environment variable injection:</strong> Secrets (<code>JWT_SECRET</code>, <code>GITHUB_TOKEN</code>) are sourced from a <code>.env</code> file at runtime; a <code>.env.example</code> is committed to the repo.</li>
+    <li><strong>Registry images referenced:</strong> Each service specifies both a <code>build</code> context (for local <code>--build</code>) and an <code>image</code> tag (for pulling from Docker Hub), so the same Compose file works for both local development and K8s image references.</li>
+  </ul>
+  <pre>services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s / timeout: 5s / retries: 5
+
+  pipeline-ingestion:
+    image: lynceus/pipeline-ingestion:1.0.0
+    build: { context: backend/pipeline-ingestion }
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  team-config:
+    image: lynceus/team-config:1.0.0
+    build: { context: backend/team-config }
+
+  build-metrics:
+    image: lynceus/build-metrics:1.0.0
+    build: { context: backend/build-metrics }
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  auth-service:
+    image: lynceus/auth-service:1.0.0
+    build: { context: backend/auth-service }
+    environment:
+      METRICS_URL: "http://build-metrics:8083"
+    depends_on:
+      build-metrics: { condition: service_healthy }
+
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80"]
+    volumes: ["./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    depends_on:
+      pipeline-ingestion: { condition: service_healthy }
+      team-config:        { condition: service_healthy }
+      build-metrics:      { condition: service_healthy }
+      auth-service:       { condition: service_healthy }</pre>
+
+  <h3>5.3 Registry</h3>
+  <p>Images are built locally and tagged under the <code>lynceus</code> namespace with explicit version tags:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Service</th><th>Image Tag</th></tr></thead>
+      <tbody>
+        <tr><td>pipeline-ingestion</td><td><code>lynceus/pipeline-ingestion:1.0.0</code></td></tr>
+        <tr><td>team-config</td><td><code>lynceus/team-config:1.0.0</code></td></tr>
+        <tr><td>build-metrics</td><td><code>lynceus/build-metrics:1.0.0</code></td></tr>
+        <tr><td>auth-service</td><td><code>lynceus/auth-service:1.0.0</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The same tags are used in all Kubernetes Deployment manifests. The <code>latest</code> tag is never referenced in manifests; pinned version tags ensure reproducible rollouts and simplify rollback.</p>
+
+  <h3>5.4 Before and After Docker</h3>
+  <div class="table-wrap">
+    <table class="before-after">
+      <thead>
+        <tr>
+          <th>Aspect</th>
+          <th class="col-without">Without Docker</th>
+          <th class="col-with">With Docker</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Setup</strong></td>
+          <td class="col-without">Install Java 21 (exact distribution and patch version must match), install RabbitMQ, configure AMQP vhosts, install NGINX and hand-write config — repeated on every developer machine and every server</td>
+          <td class="col-with">Environment packaged in the image; <code>docker compose up</code> is the only setup step</td>
+        </tr>
+        <tr>
+          <td><strong>Dependencies</strong></td>
+          <td class="col-without">Service A and B may require conflicting Java patch versions or library versions that cannot coexist on the same host</td>
+          <td class="col-with">Each container has its own isolated classpath; no conflicts possible</td>
+        </tr>
+        <tr>
+          <td><strong>Start order</strong></td>
+          <td class="col-without">Start RabbitMQ, wait for it to accept connections, start ingestion and metrics, then auth and gateway — manual, error-prone</td>
+          <td class="col-with"><code>depends_on</code> with <code>condition: service_healthy</code> enforces correct order automatically</td>
+        </tr>
+        <tr>
+          <td><strong>Consistency</strong></td>
+          <td class="col-without">"Works on my machine" — developer's local JRE, OS timezone, file encoding differ from CI or production</td>
+          <td class="col-with">Same OCI image runs in Compose, CI pipeline, and Kubernetes; layer hashes are deterministic</td>
+        </tr>
+        <tr>
+          <td><strong>Steps and time</strong></td>
+          <td class="col-without">~25 manual steps; estimated 45–60 minutes for a fresh developer</td>
+          <td class="col-with"><code>git clone</code> + <code>docker compose up --build</code>; first build ~4 minutes; subsequent starts ~20 seconds</td>
+        </tr>
+        <tr>
+          <td><strong>Failure</strong></td>
+          <td class="col-without">If RabbitMQ crashes, the developer must find and restart the OS service manually</td>
+          <td class="col-with"><code>docker compose restart rabbitmq</code> or Kubernetes ReplicaSet restores it automatically</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 6. Kubernetes ── -->
+  <h2 id="s6">6. Kubernetes Deployment</h2>
+
+  <h3>6.1 Overview</h3>
+  <p>Each service is deployed as a Kubernetes <code>Deployment</code> with an associated <code>Service</code>. The self-healing demo service (Build Metrics) uses <code>replicas: 2</code>. All application configuration is provided via <code>ConfigMap</code>; credentials via <code>Secret</code>.</p>
+
+  <h3>6.2 Namespace</h3>
+  <pre>apiVersion: v1
+kind: Namespace
+metadata:
+  name: lynceus</pre>
+
+  <h3>6.3 Secrets and ConfigMaps</h3>
+  <pre>apiVersion: v1
+kind: Secret
+metadata:
+  name: lynceus-secrets
+  namespace: lynceus
+type: Opaque
+stringData:
+  JWT_SECRET: "&lt;32-char-secret&gt;"
+  GITHUB_TOKEN: "&lt;your-github-pat&gt;"
+  RABBITMQ_PASS: "guest"
+  ADMIN_PASSWORD: "&lt;admin-password&gt;"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lynceus-config
+  namespace: lynceus
+data:
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: "guest"
+  METRICS_URL: "http://build-metrics:8083"
+  DB_DRIVER: "org.h2.Driver"
+  DB_USER: "sa"
+  DB_PASS: ""
+  ADMIN_USERNAME: "admin"</pre>
+
+  <h3>6.4 Build Metrics Deployment (replicas: 2 — self-healing demo)</h3>
+  <pre>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: build-metrics
+  namespace: lynceus
+spec:
+  replicas: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: build-metrics }
+  template:
+    metadata:
+      labels: { app: build-metrics }
+    spec:
+      containers:
+      - name: build-metrics
+        image: lynceus/build-metrics:1.0.0   # explicit tag, not latest
+        ports:
+        - containerPort: 8083
+        env:
+        - name: JWT_SECRET
+          valueFrom: { secretKeyRef: { name: lynceus-secrets, key: JWT_SECRET } }
+        - name: RABBITMQ_HOST
+          valueFrom: { configMapKeyRef: { name: lynceus-config, key: RABBITMQ_HOST } }
+        # ... remaining env vars from ConfigMap and Secret
+        readinessProbe:
+          httpGet: { path: /api/health, port: 8083 }
+          initialDelaySeconds: 60
+          periodSeconds: 5
+          failureThreshold: 5
+        livenessProbe:
+          httpGet: { path: /api/health, port: 8083 }
+          initialDelaySeconds: 90
+          periodSeconds: 10
+          failureThreshold: 5
+        resources:
+          requests: { cpu: "250m", memory: "256Mi" }
+          limits:   { cpu: "500m", memory: "512Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: build-metrics
+  namespace: lynceus
+spec:
+  selector: { app: build-metrics }
+  ports:
+  - port: 8083
+    targetPort: 8083</pre>
+
+  <div class="callout info">
+    <div class="icon">ℹ️</div>
+    <p><code>auth-service</code> also uses <code>replicas: 2</code>; <code>team-config</code> and <code>pipeline-ingestion</code> use <code>replicas: 1</code>. The NGINX gateway is deployed as a <code>Deployment</code> with a <code>NodePort Service</code> (port 30080), its <code>nginx.conf</code> injected via an inline <code>ConfigMap</code> — it is not an Ingress resource in this setup.</p>
+  </div>
+
+  <h3>6.5 Service Registry via Kubernetes DNS</h3>
+  <p>Kubernetes DNS acts as the service registry. Each <code>Service</code> object registers a DNS name in the form <code>&lt;name&gt;.&lt;namespace&gt;.svc.cluster.local</code>. Services reference each other by short name (e.g., <code>rabbitmq</code>, <code>build-metrics</code>) without hard-coded IP addresses — matching the Service Registry pattern exactly.</p>
+
+  <!-- ── 7. Failure Demo ── -->
+  <h2 id="s7">7. Failure Demonstration</h2>
+
+  <h3>7.1 Circuit Breaker — Auth Service → Build Metrics</h3>
+  <p><strong>Configuration recap:</strong> sliding window = 5 calls, failure threshold = 50 %, open-state wait = 10 s, half-open probes = 2.</p>
+
+  <div class="steps">
+    <ol>
+      <li><strong>Healthy state:</strong> Start all services. Call <code>GET /api/auth/me</code> — response includes <code>"metrics": {"healthy": true}</code>. The circuit breaker is <code>CLOSED</code>.</li>
+      <li><strong>Inject failure:</strong> Stop the Build Metrics container:<br><code>docker stop build-metrics</code> (or <code>kubectl delete pod -l app=build-metrics -n lynceus</code>)</li>
+      <li><strong>Breaker trips:</strong> Send 5+ requests to <code>GET /api/auth/me</code>. After ≥ 3 failures (≥ 50 % of 5-call window), the breaker transitions to <code>OPEN</code>. Subsequent calls return the fallback immediately:<br><code>{"metrics": {"healthy": false}}</code><br>Auth login itself is <strong>unaffected</strong> — it does not invoke the metrics client path.</li>
+      <li><strong>Recovery:</strong> After 10 s, breaker moves to <code>HALF_OPEN</code> and allows 2 probe calls. Restart Build Metrics — first successful probe closes the breaker; <code>metrics.healthy: true</code> returns.</li>
+    </ol>
+  </div>
+
+  <div class="callout warn">
+    <div class="icon">📸</div>
+    <p><strong>Evidence required:</strong> Screenshots showing (a) healthy response with metrics data, (b) Build Metrics stopped and <code>OPEN</code> state in <code>/actuator/health</code>, (c) fallback response while breaker is open, (d) recovery after restart.</p>
+  </div>
+
+  <h3>7.2 Kubernetes Self-Healing — Pod Deletion</h3>
+  <div class="steps">
+    <ol>
+      <li>Confirm 2 replicas of <code>build-metrics</code> are running:<br><code>kubectl get pods -n lynceus -l app=build-metrics</code></li>
+      <li>Open a second terminal and watch pods:<br><code>kubectl get pods -n lynceus -w</code></li>
+      <li>Delete one pod:<br><code>kubectl delete pod build-metrics-7d9f8b-4xklp -n lynceus</code></li>
+      <li>Observe the watch output: deleted pod transitions <code>Terminating</code>; a new pod immediately appears <code>Pending → ContainerCreating → Running</code>.</li>
+      <li>During the restart, the remaining replica continues serving requests — zero downtime for end users.</li>
+    </ol>
+  </div>
+
+  <p><strong>Explanation:</strong> The <code>Deployment</code> manages a <code>ReplicaSet</code> that continuously reconciles the declared replica count against the live pod count. When a pod is deleted (or crashes), the ReplicaSet controller schedules a new pod on an available node. The readiness probe (<code>GET /api/health</code>) gates traffic — the new pod only receives requests after it passes the probe, preventing premature routing to a not-yet-ready container.</p>
+
+  <div class="callout warn">
+    <div class="icon">📸</div>
+    <p><strong>Evidence required:</strong> Terminal screenshot showing <code>kubectl get pods -w</code> output with the deletion, <code>Pending</code>, <code>ContainerCreating</code>, and <code>Running</code> transitions visible alongside the command used.</p>
+  </div>
+
+  <!-- ── 8. Conclusion ── -->
+  <h2 id="s8">8. Conclusion</h2>
+  <div class="conclusion">
+    <p>Lynceus demonstrates microservices architecture built around the <strong>loose coupling</strong> principle. The four services — Pipeline Ingestion, Team Config, Build Metrics, and Auth — each own a single responsibility and an isolated data store, communicate through well-defined contracts, and deploy independently.</p>
+    <p>The architectural highlights are:</p>
+    <ul>
+      <li><strong>RabbitMQ</strong> decouples the high-frequency ingestion path from the metrics storage path, ensuring the UI's data refresh loop is never slowed by storage backpressure.</li>
+      <li><strong>Resilience4j circuit breaker</strong> prevents a build-metrics outage from cascading into an auth failure, satisfying the operational requirement that login is always available.</li>
+      <li><strong>NGINX</strong> provides a single ingress point, eliminating CORS concerns and enabling path-based routing without exposing individual service ports.</li>
+      <li><strong>Docker</strong> standardises the runtime environment across developer laptops, CI, and Kubernetes; a single <code>docker compose up --build</code> starts the full 6-container stack from scratch in under 5 minutes.</li>
+      <li><strong>Kubernetes</strong> adds self-healing, declarative scaling, health-probe-gated rollouts, and secret management on top of the Docker packaging, bringing the application to production-grade operational maturity.</li>
+    </ul>
+    <p>The main trade-off accepted is eventual consistency in the metrics store: a just-ingested run may not appear in the summary for a few hundred milliseconds. For an analytics and governance tool, this is a sound compromise — users are not making real-time operational decisions on sub-second data.</p>
+  </div>
+
+  <!-- ── Marks ── -->
+  <h2>Marking Scheme Reference (15 marks)</h2>
+  <div class="table-wrap">
+    <table class="marks-table">
+      <thead><tr><th>Area</th><th style="width:80px;text-align:center">Marks</th><th>Covered In</th></tr></thead>
+      <tbody>
+        <tr><td>Design and services</td><td style="text-align:center">2</td><td>Sections 1, 3.2</td></tr>
+        <tr><td>Core principle</td><td style="text-align:center">1</td><td>Section 2</td></tr>
+        <tr><td>Communication</td><td style="text-align:center">1</td><td>Section 3.3</td></tr>
+        <tr><td>Architectural components</td><td style="text-align:center">1.5</td><td>Section 3.4</td></tr>
+        <tr><td>Dockerfiles</td><td style="text-align:center">1.5</td><td>Section 5.1</td></tr>
+        <tr><td>Compose, registry, before/after</td><td style="text-align:center">1.5</td><td>Sections 5.2, 5.3, 5.4</td></tr>
+        <tr><td>Kubernetes manifests</td><td style="text-align:center">2</td><td>Section 6</td></tr>
+        <tr><td>Circuit breaker demo</td><td style="text-align:center">1.5</td><td>Section 7.1</td></tr>
+        <tr><td>Self-healing demo</td><td style="text-align:center">1</td><td>Section 7.2</td></tr>
+        <tr><td>Architecture decisions</td><td style="text-align:center">1</td><td>Section 4</td></tr>
+        <tr><td>Report and presentation</td><td style="text-align:center">1</td><td>This document</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><td><strong>Total</strong></td><td style="text-align:center"><strong>15</strong></td><td></td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <footer>
+    BITS Pilani WILP &nbsp;·&nbsp; Scalable Services &nbsp;·&nbsp; Assignment 2 &nbsp;·&nbsp; Lynceus &nbsp;·&nbsp; Submission deadline: 5 December 2026
+  </footer>
+
+</div>
+</body>
+</html>
