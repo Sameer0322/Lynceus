@@ -422,10 +422,6 @@ ADMIN_PASSWORD=admin1234</pre>
         <div class="callout-icon">💬</div>
         <p><em>"Notice <code>depends_on</code> with <code>condition: service_healthy</code> — nginx only starts after all four Spring Boot containers pass their health checks. That's ordered startup via health probes."</em></p>
       </div>
-      <div class="callout info">
-        <div class="callout-icon">ℹ️</div>
-        <p><strong>Service Registry — Docker DNS:</strong> Services communicate by name (<code>RABBITMQ_HOST: rabbitmq</code>, <code>METRICS_URL: http://build-metrics:8083</code>). Docker Compose creates a shared bridge network (<code>lynceus-net</code>) and runs an internal DNS resolver. No hardcoded IPs — a service is always reachable by its container name. This is Docker's built-in service registry. In Kubernetes, the same role is played by <strong>Service objects + CoreDNS</strong>: a Service named <code>build-metrics</code> in namespace <code>lynceus</code> resolves to <code>build-metrics.lynceus.svc.cluster.local</code> automatically.</p>
-      </div>
     </div>
 
     <div class="sub">
@@ -834,169 +830,67 @@ npm run dev</pre>
 
     <div class="callout say">
       <div class="callout-icon">💬</div>
-      <p><em>"Now we demonstrate fault tolerance. auth-service calls build-metrics on every health check. If build-metrics is down, we don't want auth-service to crash — we want graceful degradation. The Resilience4j circuit breaker isolates the failure automatically."</em></p>
+      <p><em>"Now we demonstrate fault tolerance. auth-service calls build-metrics on every login. If build-metrics is down, we don't want login to fail — we want graceful degradation."</em></p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.0 — Show the Resilience4j config</div>
-      <div class="code-block">
-        <div class="code-label">bash — show circuit breaker configuration <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>grep -A12 "resilience4j:" backend/auth-service/src/main/resources/application.yaml</pre>
-      </div>
-      <p>Output — the actual config driving this demo:</p>
-      <div class="code-block">
-        <div class="code-label">application.yaml</div>
-        <pre>resilience4j:
-  circuitbreaker:
-    instances:
-      metricsService:
-        slidingWindowSize: 5          <span class="comment"># track last 5 calls</span>
-        minimumNumberOfCalls: 5       <span class="comment"># need ≥5 calls before circuit can open</span>
-        failureRateThreshold: 50      <span class="comment"># open if ≥50% of last 5 calls fail</span>
-        waitDurationInOpenState: 10s  <span class="comment"># stay OPEN for 10s, then try HALF-OPEN</span>
-        permittedNumberOfCallsInHalfOpenState: 2
-        registerHealthIndicator: true</pre>
-      </div>
-      <div class="callout say">
-        <div class="callout-icon">💬</div>
-        <p><em>"The key numbers: slidingWindowSize 5 and minimumNumberOfCalls 5. This means the circuit won't open until it has seen at least 5 calls, and ≥50% of them failed. That's 3 out of 5. We need to send at least 5 requests to auth-service after build-metrics is down to actually open the circuit."</em></p>
-      </div>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">9.1 — Baseline: health check shows build-metrics healthy</div>
+      <div class="sub-title">9.1 — Baseline: normal login</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>curl -s http://localhost:8084/api/health/full | python3 -m json.tool</pre>
+        <pre>curl -s -X POST http://localhost:80/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin1234"}'</pre>
       </div>
-      <p>Returns:</p>
-      <div class="code-block">
-        <div class="code-label">response — circuit CLOSED, build-metrics healthy</div>
-        <pre>{
-  "status": "UP",
-  "buildMetrics": {
-    "healthy": true,
-    "totalIngestions": 3,
-    "distinctRepos": 1
-  }
-}</pre>
-      </div>
+      <p>Returns token — normal.</p>
     </div>
 
     <div class="sub">
       <div class="sub-title">9.2 — Stop build-metrics</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>docker compose stop build-metrics
-
-<span class="comment"># Confirm it's gone</span>
-curl -s http://localhost:8083/api/health  <span class="comment"># → Connection refused</span></pre>
+        <pre>docker compose stop build-metrics</pre>
       </div>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.3 — Send 5 requests to trigger the circuit breaker</div>
-      <p>Need <strong>minimumNumberOfCalls: 5</strong> before the circuit can open. Run the loop below:</p>
+      <div class="sub-title">9.3 — Confirm build-metrics is unreachable</div>
       <div class="code-block">
-        <div class="code-label">bash — trigger 6 failures (more than minimumNumberOfCalls) <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>for i in 1 2 3 4 5 6; do
-  echo -n "Call $i: "
-  curl -s http://localhost:8084/api/health/full | python3 -c \
-    "import sys,json; d=json.load(sys.stdin); print('healthy=' + str(d['buildMetrics']['healthy']))"
-  sleep 1
-done</pre>
+        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>curl -v http://localhost:80/api/metrics/summary</pre>
       </div>
-      <p>Expected output:</p>
-      <div class="code-block">
-        <div class="code-label">output</div>
-        <pre>Call 1: healthy=False   <span class="comment"># circuit CLOSED — exception counted (1/5)</span>
-Call 2: healthy=False   <span class="comment"># exception counted (2/5)</span>
-Call 3: healthy=False   <span class="comment"># exception counted (3/5)</span>
-Call 4: healthy=False   <span class="comment"># exception counted (4/5)</span>
-Call 5: healthy=False   <span class="comment"># 5th call — 100% failure rate → circuit OPENS</span>
-Call 6: healthy=False   <span class="comment"># circuit OPEN — fallback immediately, no HTTP attempted</span></pre>
-      </div>
-      <div class="callout say">
-        <div class="callout-icon">💬</div>
-        <p><em>"Notice that all 6 calls return a healthy=false response — but Calls 1–5 actually tried to reach build-metrics, got a connection refused, and the exception was counted. After Call 5 the failure rate is 100% — over the 50% threshold — so the circuit opens. Call 6 never even makes an HTTP request; Resilience4j returns the fallback instantly. That's the value: no wasted threads blocking on a dead service."</em></p>
-      </div>
+      <p>Returns <code>502 Bad Gateway</code> — NGINX can't reach build-metrics.</p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.4 — Circuit breaker state machine</div>
-      <div class="code-block">
-        <div class="code-label">state machine</div>
-        <pre>CLOSED (normal)
-  → all calls go through to build-metrics
-  → after ≥5 calls with ≥50% failures → transitions to OPEN
-
-OPEN (failing fast)
-  → all calls go directly to fallback() — no HTTP call attempted
-  → after 10s (waitDurationInOpenState) → transitions to HALF-OPEN
-
-HALF-OPEN (testing recovery)
-  → allows 2 test calls through (permittedNumberOfCallsInHalfOpenState: 2)
-  → both succeed → back to CLOSED
-  → any failure → back to OPEN for another 10s</pre>
-      </div>
-      <div class="callout say">
-        <div class="callout-icon">💬</div>
-        <p><em>"Three states. CLOSED is normal. OPEN means we're failing fast — zero HTTP calls, all fallback. HALF-OPEN is the probe state: we let a few test calls through. If they succeed, we're recovered. If they fail, we go back to OPEN. The whole thing is automatic — just one annotation in the code."</em></p>
-      </div>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">9.5 — Login works while circuit is OPEN</div>
+      <div class="sub-title">9.4 — Login still works (fallback)</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
         <pre>curl -s -X POST http://localhost:80/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin1234"}' | python3 -m json.tool</pre>
+  -d '{"username":"admin","password":"admin1234"}'</pre>
       </div>
-      <p>Returns a valid JWT — login succeeds even though build-metrics is completely down.</p>
       <div class="callout say">
         <div class="callout-icon">💬</div>
-        <p><em>"This is the key proof of fault isolation. build-metrics is dead. But auth-service's circuit breaker intercepted every call and returned a fallback response. The fallback returns <code>healthy: false</code> so the UI shows a warning widget — but login continues. A downstream failure is isolated and doesn't cascade upstream."</em></p>
+        <p><em>"Even though build-metrics is completely down, login still returns a JWT. The Resilience4j circuit breaker catches the connection failure and runs the fallback method, returning <code>MetricsSummary{healthy: false}</code>. Login continues. This is graceful degradation — a downstream failure is isolated and doesn't cascade."</em></p>
       </div>
     </div>
 
     <div class="sub">
-      <div class="sub-title">9.6 — Restart and watch automatic recovery</div>
+      <div class="sub-title">9.5 — Restart and show recovery</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
         <pre>docker compose start build-metrics
+sleep 10
 
-<span class="comment"># Watch build-metrics become healthy</span>
-watch -n2 'curl -s http://localhost:8083/api/health'
+<span class="comment"># Confirm it's healthy again</span>
+curl -s http://localhost:8083/api/health
 
-<span class="comment"># After ~30s, circuit goes HALF-OPEN → CLOSED automatically</span>
-<span class="comment"># Call the full health check to confirm real data is back</span>
-curl -s http://localhost:8084/api/health/full | python3 -m json.tool</pre>
+<span class="comment"># Metrics endpoint is back</span>
+curl -s http://localhost:80/api/metrics/summary | python3 -m json.tool</pre>
       </div>
-      <p>Once recovered, the response returns <code>"healthy": true</code> with real ingestion counts — circuit is CLOSED again.</p>
       <div class="callout say">
         <div class="callout-icon">💬</div>
-        <p><em>"After 10 seconds (waitDurationInOpenState), the circuit moves to HALF-OPEN and allows 2 test calls. Both succeed, so the circuit closes. Normal operation resumes — no manual intervention, no restart, no deployment. This is Resilience4j doing its job."</em></p>
-      </div>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">9.7 — The one annotation that makes it all work</div>
-      <div class="code-block">
-        <div class="code-label">backend/auth-service/src/main/java/.../client/MetricsClient.java</div>
-        <pre><span class="comment">// @CircuitBreaker wraps this method with the state machine</span>
-<span class="comment">// fallbackMethod is called when circuit is OPEN or on any exception</span>
-@CircuitBreaker(name = "metricsService", fallbackMethod = "fallback")
-public MetricsSummary getSummary() {
-    return rest.getForObject(metricsUrl + "/api/metrics/summary", MetricsSummary.class);
-}
-
-public MetricsSummary fallback(Throwable t) {
-    log.warn("build-metrics circuit open: {}", t.getMessage());
-    MetricsSummary s = new MetricsSummary();
-    s.setHealthy(false);
-    return s;  <span class="comment">// graceful degradation — UI shows degraded, not error</span>
-}</pre>
+        <p><em>"After build-metrics recovers, the circuit breaker transitions from OPEN → HALF-OPEN → CLOSED automatically. Normal calls resume — no manual intervention needed."</em></p>
       </div>
     </div>
 
@@ -1008,8 +902,8 @@ public MetricsSummary fallback(Throwable t) {
   <div class="section-header" onclick="toggle(this)">
     <div class="step-badge s10">10</div>
     <div>
-      <div class="section-title">Kubernetes Self-Healing <span class="tag tag-k8s">K8s Required</span></div>
-      <div class="section-subtitle">replicas: 2 — kill a pod, watch Kubernetes schedule a replacement within seconds</div>
+      <div class="section-title">Kubernetes Self-Healing <span class="tag tag-k8s">Optional</span></div>
+      <div class="section-subtitle">replicas: 2 — kill a pod, watch Kubernetes reschedule it</div>
     </div>
     <div class="chevron">▼</div>
   </div>
@@ -1017,123 +911,29 @@ public MetricsSummary fallback(Throwable t) {
 
     <div class="callout warn">
       <div class="callout-icon">⚠️</div>
-      <p>Requires the Kubernetes cluster running. Run <code>kubectl get pods -n lynceus</code> first — all pods must show <code>1/1 Running</code> before the demo.</p>
-    </div>
-
-    <div class="callout say">
-      <div class="callout-icon">💬</div>
-      <p><em>"Everything so far was Docker Compose — if a container dies, nothing restarts it. Kubernetes works differently: you declare the desired state — 2 replicas — and Kubernetes enforces it continuously. I'm going to delete a pod right now and show you what happens."</em></p>
+      <p>Only run this if you have the Kubernetes cluster set up. Otherwise skip.</p>
     </div>
 
     <div class="sub">
-      <div class="sub-title">10.0 — Show the deployment has replicas: 2</div>
+      <div class="sub-title">Apply manifests and watch pods</div>
       <div class="code-block">
         <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>kubectl get deployments -n lynceus
+        <pre>kubectl apply -f k8s/
 
-<span class="comment"># Show the manifest that declares it</span>
-grep -A2 "replicas:" k8s/06-build-metrics.yaml</pre>
-      </div>
-      <p>Output confirms <code>replicas: 2</code> for build-metrics and auth-service.</p>
-      <div class="callout say">
-        <div class="callout-icon">💬</div>
-        <p><em>"build-metrics has replicas: 2 — there are always 2 running pods. If one dies, the ReplicaSet sees actual=1 vs desired=2 and immediately schedules a replacement."</em></p>
+<span class="comment"># Watch pods in a separate terminal</span>
+kubectl get pods -n lynceus -w</pre>
       </div>
     </div>
 
     <div class="sub">
-      <div class="sub-title">10.1 — Open a watch terminal (Terminal 1)</div>
+      <div class="sub-title">Delete a pod to simulate a crash</div>
       <div class="code-block">
-        <div class="code-label">bash — keep this running and visible <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>kubectl get pods -n lynceus -w</pre>
-      </div>
-      <p>All pods show <code>1/1 Running</code> — baseline.</p>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">10.2 — Delete one build-metrics pod (Terminal 2)</div>
-      <div class="code-block">
-        <div class="code-label">bash — get the exact pod name, then delete it <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre><span class="comment"># List pods — copy a build-metrics pod name</span>
-kubectl get pods -n lynceus -l app=build-metrics
-
-<span class="comment"># Delete it (replace with the actual pod name from above)</span>
-kubectl delete pod -n lynceus &lt;build-metrics-pod-name&gt;
-
-<span class="comment"># One-liner — deletes the first build-metrics pod automatically</span>
-kubectl delete pod -n lynceus \
-  $(kubectl get pods -n lynceus -l app=build-metrics -o jsonpath='{.items[0].metadata.name}')</pre>
-      </div>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">10.3 — Watch the recovery in Terminal 1</div>
-      <div class="code-block">
-        <div class="code-label">expected output — Terminal 1 watch stream</div>
-        <pre>NAME                            READY   STATUS      RESTARTS
-build-metrics-7d9f8b6c4-xkp2n   1/1     Running     0        <span class="comment">← this one gets deleted</span>
-build-metrics-7d9f8b6c4-xkp2n   1/1     Terminating 0        <span class="comment">← Kubernetes sends SIGTERM</span>
-build-metrics-7d9f8b6c4-ab3m9   0/1     Pending     0        <span class="comment">← new pod scheduled immediately</span>
-build-metrics-7d9f8b6c4-ab3m9   0/1     ContainerCreating 0  <span class="comment">← image pulled, container starting</span>
-build-metrics-7d9f8b6c4-ab3m9   0/1     Running     0        <span class="comment">← container running, readiness probe firing</span>
-build-metrics-7d9f8b6c4-ab3m9   1/1     Running     0        <span class="comment">← readiness probe passed → pod serves traffic</span></pre>
+        <div class="code-label">bash — in another terminal <button class="copy-btn" onclick="copy(this)">Copy</button></div>
+        <pre>kubectl delete pod -n lynceus -l app=team-config --wait=false</pre>
       </div>
       <div class="callout say">
         <div class="callout-icon">💬</div>
-        <p><em>"I didn't run any restart command. I deleted the pod. The ReplicaSet noticed desired=2 but actual=1 and immediately scheduled a replacement. That's declarative infrastructure — you describe what you want, not what to do. Kubernetes reconciles reality to match the desired state, forever."</em></p>
-      </div>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">10.4 — Prove app stays alive during recovery</div>
-      <div class="code-block">
-        <div class="code-label">bash — run this WHILE the pod is recovering (in a 3rd terminal) <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre><span class="comment"># Keep hitting the metrics endpoint every 2 seconds</span>
-while true; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:30080/api/health)
-  echo "$(date +%T) → HTTP $STATUS"
-  sleep 2
-done</pre>
-      </div>
-      <p>Expected: HTTP <code>200</code> throughout — the surviving replica handles all traffic while the new pod starts.</p>
-      <div class="callout say">
-        <div class="callout-icon">💬</div>
-        <p><em>"Zero downtime during a pod failure. The surviving replica picks up all requests while the new pod initialises. This is what <code>replicas: 2</code> buys you — always at least one pod available, Kubernetes handles the rest."</em></p>
-      </div>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">10.5 — Show the ReplicaSet enforcing desired state</div>
-      <div class="code-block">
-        <div class="code-label">bash <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre><span class="comment"># The ReplicaSet is what actually creates/deletes pods</span>
-kubectl get replicasets -n lynceus -l app=build-metrics
-
-<span class="comment"># See the events that prove the ReplicaSet created a replacement</span>
-kubectl describe replicaset -n lynceus -l app=build-metrics | grep -A20 "Events:"</pre>
-      </div>
-      <p>Events output will show: <code>Deleted pod: build-metrics-…-xkp2n</code> then <code>Created pod: build-metrics-…-ab3m9</code>.</p>
-    </div>
-
-    <div class="sub">
-      <div class="sub-title">10.6 — Show readiness probes are what gate traffic</div>
-      <div class="code-block">
-        <div class="code-label">bash — show probe config from the manifest <button class="copy-btn" onclick="copy(this)">Copy</button></div>
-        <pre>grep -A8 "readinessProbe:" k8s/06-build-metrics.yaml</pre>
-      </div>
-      <div class="code-block">
-        <div class="code-label">output</div>
-        <pre>readinessProbe:
-  httpGet:
-    path: /api/health
-    port: 8083
-  initialDelaySeconds: 60   <span class="comment">← Spring Boot needs ~50s to start</span>
-  periodSeconds: 5
-  failureThreshold: 5</pre>
-      </div>
-      <div class="callout say">
-        <div class="callout-icon">💬</div>
-        <p><em>"The readiness probe is why traffic never hits a half-started pod. The new pod is only added to the Service's endpoints — only starts receiving traffic — after this health check returns 200. Until then, all traffic goes to the surviving replica. The 60-second initialDelaySeconds gives Spring Boot time to start before probes even begin."</em></p>
+        <p><em>"With <code>replicas: 2</code> in every deployment, there is always at least one pod running when we kill one. Kubernetes detects the pod is gone and schedules a new one within seconds — that's self-healing."</em></p>
       </div>
     </div>
 
