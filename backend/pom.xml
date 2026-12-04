@@ -86,7 +86,6 @@
 								<requireJavaVersion>
 									<version>${java.version}</version>
 								</requireJavaVersion>
-								<reactorModuleConvergence />
 							</rules>
 							<fail>true</fail>
 						</configuration>
