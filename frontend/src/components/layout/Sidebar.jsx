@@ -40,7 +40,7 @@ export default function Sidebar({ activeRepo, activeWfId, onSelectWorkflow, onNa
   // Only show teams in selectedTeams
   const visibleTeams = state.teams
     .map((team, idx) => ({ team, idx }))
-    .filter(({ idx }) => state.selectedTeams.has(idx));
+    .filter(({ team }) => state.selectedTeams.has(team.id));
 
   if (visibleTeams.length === 0) return <aside className="sidebar"><div id="repoTree" /></aside>;
 

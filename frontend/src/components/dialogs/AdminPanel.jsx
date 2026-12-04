@@ -250,8 +250,8 @@ function UsersSection() {
           </div>
           <div className="field">
             <label>Role</label>
-            <select className="finput" value={newRole} onChange={e => setNewRole(e.target.value)}
-              style={{ cursor: 'pointer' }}>
+            <select className="finput role-select" value={newRole} onChange={e => setNewRole(e.target.value)}
+              data-role={newRole} style={{ cursor: 'pointer' }}>
               <option value="viewer">Viewer</option>
               <option value="admin">Admin</option>
             </select>
